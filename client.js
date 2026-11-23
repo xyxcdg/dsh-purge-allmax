@@ -10786,7 +10786,7 @@ function CommunityMaintenance() {
     ))
       return;
     if (op === "update" && !window.confirm(
-      "\u5C06\u5148\u5907\u4EFD\uFF0C\u518D\u5B89\u88C5\u6240\u9009\u793E\u533A\u6B63\u5F0F\u7248\uFF1B\u4E0D\u4F1A\u91CD\u65B0\u5E94\u7528\u5BBF\u4E3B\u8865\u4E01\u3002\u5B89\u88C5\u540E\u8BF7\u91CD\u542F DSH \u8FDB\u7A0B\uFF1B\u4EC5\u5237\u65B0\u6D4F\u89C8\u5668\u4E0D\u4F1A\u52A0\u8F7D\u65B0\u7248\u540E\u7AEF\u3002\u7EE7\u7EED\uFF1F"
+      "\u5C06\u5148\u5907\u4EFD\uFF0C\u518D\u5B89\u88C5\u6240\u9009 Allmax \u6EE1\u8840\u7248\uFF1B\u4E0D\u4F1A\u91CD\u65B0\u5E94\u7528\u5BBF\u4E3B\u8865\u4E01\u3002\u5B89\u88C5\u540E\u8BF7\u91CD\u542F DSH \u8FDB\u7A0B\uFF1B\u4EC5\u5237\u65B0\u6D4F\u89C8\u5668\u4E0D\u4F1A\u52A0\u8F7D\u65B0\u7248\u540E\u7AEF\u3002\u7EE7\u7EED\uFF1F"
     ))
       return;
     running.current = true;
@@ -10841,7 +10841,7 @@ function CommunityMaintenance() {
     h(
       "div",
       { className: "dshpp-row" },
-      h(Btn, { disabled: busy, onClick: () => run("check") }, "\u68C0\u67E5 allmax \u66F4\u65B0"),
+      h(Btn, { disabled: busy, onClick: () => run("check") }, "\u68C0\u67E5 Allmax \u66F4\u65B0"),
       h(
         Btn,
         {
@@ -10882,7 +10882,7 @@ function CommunityMaintenance() {
       h(
         "select",
         {
-          "aria-label": "\u9009\u62E9\u793E\u533A\u53D1\u884C\u7248\u672C",
+          "aria-label": "\u9009\u62E9 Allmax \u53D1\u884C\u7248\u672C",
           value: release,
           onChange: (e) => setRelease(e.target.value),
           disabled: busy
@@ -13238,7 +13238,7 @@ function SettingsRoot(props = {}) {
       h(
         "span",
         { className: "dshpp-native-badge" },
-        (true ? "dsh-purge-allmax " : "\u72EC\u7ACB\u754C\u9762 ") + "1.0.0"
+        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "1.0.0"
       )
     ),
     h(CompatibilityNote, { status: backendStatus }),
@@ -13487,7 +13487,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "dsh-purge-allmax 1.0.0"
+            "\u6EE1\u8840 1.0.0"
           ) : null
         )
       )
