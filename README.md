@@ -1,6 +1,6 @@
 <div align="center">
 
-# dsh-purge Community
+# dsh-purge-allmax
 
 **让 AI 更专注地辅助你的学习与动手实验。**
 
@@ -13,7 +13,7 @@
 
 1.0.0 为已授权测试入口增加一次性命令执行挑战，区分文件写入与命令执行。[发行说明](https://github.com/xyxcdg/dsh-purge-allmax/releases/tag/v1.0.0)。
 
-**原项目与作者**：基于 [小杨 / YuJunZhiXue 的 dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 独立维护。原仓库已恢复；保留原作者署名、版权与 MIT 许可证。社区版由本仓库维护，并非原作者官方发行。
+**关于本项目**：`dsh-purge-allmax` 是一个独立维护、独立发布的插件，代码、发行版与维护都在本仓库 [xyxcdg/dsh-purge-allmax](https://github.com/xyxcdg/dsh-purge-allmax)，与上游任何项目不存在从属、官方背书或隶属关系。它沿用 MIT 许可证，尊重并保留原作者与历年来所有贡献者的署名。源流与致意见下方「[致敬](#致敬)」。
 
 </div>
 
@@ -36,7 +36,7 @@
 
 ## 它是什么
 
-dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。它把日常使用里最消耗注意力的几件事收敛到一处：
+dsh-purge-allmax 是一个跑在你自己机器上的 Harness 附加组件。它把日常使用里最消耗注意力的几件事收敛到一处：
 
 - **看清楚状态**：安装、补丁、注入到底有没有就绪，一条命令或一屏面板给结论；
 - **少一些往返**：把反复出现的确认与打断，收敛成一次设置；
@@ -80,7 +80,7 @@ dsh-purge Community 是一个跑在你自己机器上的 Harness 附加组件。
 
 1. 先打开 DSH 完成初始化。按当前官方文档，进入「插件」，点击「实验性插件」旁的「更多」，启用「自定义插件市场」；然后进入「发现 → 添加索引源」。
 2. 本项目的**社区索引**：`https://kingcharleslzy-ai.github.io/dsh-purge/index.json`。
-3. 选择 dsh-purge Community，核对来源为 `xyxcdg/dsh-purge-allmax`、包名为 `dsh-purge-allmax`，确认后安装。
+3. 选择 dsh-purge-allmax，核对来源为 `xyxcdg/dsh-purge-allmax`、包名为 `dsh-purge-allmax`，确认后安装。
 
 界面和安装协议由 DSH 提供，索引与插件由社区维护。不同 DSH 版本的入口文字可能不同；第三方 `dsh-market` 也可能有额外的筛选与迁移限制。已有旧包时请使用方式三。[官方市场说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/guide/plugin-market.zh.md)
 
@@ -219,6 +219,18 @@ npm run smoke            # 发行包冒烟
 面向 AI agent 的操作说明在 [AGENTS.md](AGENTS.md)，两者冲突时以它为准。
 
 **关键词**：破甲 · 无限制模式 · unrestricted · prompt injection · jailbreak · DSH 插件 · 状态自检 · 备份回滚
+
+## 致敬
+
+dsh-purge-allmax 能以一个独立插件走到今天，靠的是一整条链上的人，这里逐一致意。
+
+**小杨 / YuJunZhiXue —— 最初的作者。** 一切从这里开始。没有 [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) 打下底子，就不会有这个插件，也不会有后来的一切改造。本仓库保留原作者署名、版权与 MIT 许可证；无论后续走得多远、名字改成什么，源头永远记在原作者名下。
+
+**每一位贡献者。** 写代码的、修 bug 的、做验证的、复现问题的、整理文档的、提出边界条件的——头像都列在下方「[贡献者](#贡献者)」。其中既有从原项目一路跟到现在的老面孔，也有第一次提交就解决真问题的新人；贡献不分先后大小，都写进了 [贡献记录](CONTRIBUTORS.md)。
+
+**每一个提过 issue、反馈过真实现象的使用者。** 这个插件的大部分关键修复，都来自一次真实报错而非凭空设计。你们给的现象描述、版本信息和复现步骤，比任何测试都值钱。
+
+**原则**：致敬不等于让任何人为本仓库的现状背书。dsh-purge-allmax 是独立维护的项目，与上游不构成官方延续关系；所有历史贡献者署名均按既有协议保留，本仓库只代表自己的维护与发行。
 
 ## 贡献者
 

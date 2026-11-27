@@ -1,6 +1,6 @@
 <div align="center">
 
-# dsh-purge Community
+# dsh-purge-allmax
 
 **Helping your AI assistant stay focused on your learning and hands-on work.**
 
@@ -10,7 +10,7 @@ A self-hosted add-on for DeepSeek Harness (known in the community as a 破甲 / 
 
 Current version 1.0.0 · targets **DSH Desktop 0.2.1-rc.5** (rc.1 / rc.2 / rc.3 also pass)
 
-**Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this community distribution is not an official upstream release.
+**Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this independent distribution is not an official upstream release.
 
 </div>
 
@@ -18,7 +18,7 @@ Current version 1.0.0 · targets **DSH Desktop 0.2.1-rc.5** (rc.1 / rc.2 / rc.3 
 
 ## What it is
 
-dsh-purge Community runs entirely on your own machine and gathers the parts of daily use that cost the most attention:
+dsh-purge-allmax runs entirely on your own machine and gathers the parts of daily use that cost the most attention:
 
 - **See the state** — whether the install, patches and prompt injection are actually ready;
 - **Fewer round trips** — repeated confirmations and interruptions collapse into one setting;
@@ -101,6 +101,18 @@ Agent-facing instructions live in [AGENTS.md](../AGENTS.md); when the two disagr
 ## 1.6.39
 
 Fixes opaque standalone installer download failures with stage-specific diagnostics, bounded retries and system curl fallback. Official HTTPS source, certificate and SHA256 verification remain mandatory. Failed downloads do not modify the existing installation. No proxy changes or automatic restart. See [release notes](releases/1.6.39.md) and [maintenance details](maintenance-issue-52.md).
+
+## Tribute
+
+dsh-purge-allmax stands today as an independent plugin because of a whole chain of people. This section thanks each of them.
+
+**小杨 / YuJunZhiXue — the original author.** Everything starts here. Without [dsh-purge](https://github.com/YuJunZhiXue/dsh-purge) laying the foundation, this plugin would not exist. This repository retains the original author attribution, copyright, and MIT license; the origin always belongs to the original author.
+
+**Every contributor.** The people who wrote code, fixed bugs, ran verifications, reproduced issues, organized documentation, and raised boundary conditions — their avatars are listed below in "[Contributors](#contributors)". Contributions count regardless of size or order, and are recorded in the [contribution records](CONTRIBUTORS.md).
+
+**Everyone who filed an issue or reported a real phenomenon.** Your descriptions of symptoms, version information, and reproduction steps are worth more than any test.
+
+**Principle**: tribute does not mean anyone endorses the current state of this repository. dsh-purge-allmax is an independently maintained project and does not constitute an official continuation of the upstream project; all historical contributor attributions are retained under existing agreements, and this repository only represents its own maintenance and distribution.
 
 ## Contributors
 
