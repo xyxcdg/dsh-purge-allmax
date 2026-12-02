@@ -10321,18 +10321,25 @@ function StatusExtras() {
     }
   }
   const layers = check && Array.isArray(check.layers) ? check.layers : [];
+  const isLayout = (l) => l && l.kind === "layout";
   const failed = layers.filter(
-    (l) => l.state === "broken" || !l.state && !l.ok
+    (l) => (l.state === "broken" || !l.state && !l.ok) && !isLayout(l)
   );
-  const pendingLayers = layers.filter((l) => l.state === "pending");
+  const pendingLayers = layers.filter(
+    (l) => l.state === "pending" && !isLayout(l)
+  );
   const uncertain = layers.filter(
-    (l) => ["inferred", "unknown"].includes(l.state)
+    (l) => ["inferred", "unknown"].includes(l.state) && !isLayout(l)
   );
   const pendingPatches = pendingLayers.reduce(
     (n, l) => n + (l.pending?.length || 0),
     0
   );
-  const total = layers.filter((layer) => layer.applicable !== false).length;
+  const total = layers.filter(
+    (layer) => layer.applicable !== false && !isLayout(layer)
+  ).length;
+  const layoutLayer = layers.find(isLayout);
+  const diskState = layoutLayer ? layoutLayer.state : null;
   return h(
     "section",
     { className: "dshpp-card", "aria-label": "\u7834\u7532\u72B6\u6001" },
@@ -13401,27 +13408,98 @@ function StatusStrip({ info }) {
 function LayoutNotice({ info }) {
   if (!info || !info.asar_still_sealed && !info.host_layout) return null;
   const sealed = info.asar_still_sealed === true;
-  const note = info.host_layout?.note || "\u76EE\u6807\u78C1\u76D8\u4ECD\u6709 app.asar\uFF1B\u5F53\u524D\u8FDB\u7A0B\u52A0\u8F7D\u6765\u6E90\u5C1A\u672A\u786E\u8BA4\u3002";
-  const handoff = info.asar_handoff ? ` \u6362\u5305\u72B6\u6001\uFF1A${{ not_scheduled: "\u5C1A\u672A\u5E94\u7528\uFF1A\u70B9\u300C\u5E94\u7528\u300D\u540E\u624D\u4F1A\u5B89\u6392\u6362\u5305", archive_reappeared: "\u5F52\u6863\u518D\u6B21\u51FA\u73B0\uFF0C\u65E7\u6362\u5305\u8BB0\u5F55\u4E0D\u4EE3\u8868\u5F53\u524D\u5DF2\u5B8C\u6210", backup_missing: "\u539F\u5F52\u6863\u5907\u4EFD\u7F3A\u5931\uFF0C\u8BF7\u68C0\u67E5\u8BCA\u65AD", unknown_target: "\u76EE\u6807\u5B9E\u4F8B\u672A\u786E\u5B9A", unreadable: "\u6362\u5305\u8BB0\u5F55\u4E0D\u53EF\u8BFB\uFF0C\u8BF7\u68C0\u67E5\u8BCA\u65AD", starting: "\u52A9\u624B\u542F\u52A8\u4E2D\uFF08\u5C1A\u672A\u786E\u8BA4\u5C31\u7EEA\uFF09", ready: "\u52A9\u624B\u5DF2\u5C31\u7EEA", waiting_for_quit: "\u7B49\u5F85\u5B8C\u6574\u9000\u51FA\uFF08macOS \u2318Q / Windows \u7CFB\u7EDF\u6258\u76D8\uFF09", waiting_for_unlock: "\u7B49\u5F85\u5F52\u6863\u89E3\u9501", moving: "\u6B63\u5728\u4FDD\u7559\u539F\u5F52\u6863", complete: "\u6362\u5305\u5B8C\u6210\uFF0C\u8BF7\u624B\u52A8\u6253\u5F00 DSH", already_unsealed: "\u5F52\u6863\u5DF2\u79FB\u8D70\uFF0C\u8BF7\u624B\u52A8\u6253\u5F00 DSH", failed: "\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u8BCA\u65AD\u5E76\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C", expired: "\u7B49\u5F85\u8D85\u65F6\uFF0C\u8BF7\u91CD\u65B0\u5E94\u7528\u6216\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C", helper_stopped: "\u52A9\u624B\u610F\u5916\u7ED3\u675F\uFF0C\u8BF7\u91CD\u65B0\u5E94\u7528\u6216\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C" }[info.asar_handoff.phase] || info.asar_handoff.phase}\u3002` : "";
-  const failure = info.asar_handoff?.error;
-  const detail = info.asar_handoff?.detail ? ` \u8BE6\u60C5\uFF1A${info.asar_handoff.detail}${failure?.win32_code != null ? `\uFF08Windows \u9519\u8BEF ${failure.win32_code}\uFF09` : ""}` : "";
-  const confirmed = info.host_layout?.state === "unpacked_entry" && info.host_layout?.process?.matches_target === true && info.host_layout?.disk?.archive_exists === false;
-  const diskNote = info.host_layout?.disk?.archive_exists === true ? " \u76EE\u6807\u78C1\u76D8\u4ECD\u6709 app.asar\u3002" : "";
-  if (sealed || !confirmed) {
+  const hl = info.host_layout || {};
+  const state = hl.state;
+  const ho = info.asar_handoff || null;
+  const phase = ho && ho.phase;
+  const PHASE = {
+    not_scheduled: "尚未应用换包",
+    archive_reappeared: "旧换包记录不代表当前已完成",
+    backup_missing: "原归档备份缺失",
+    unknown_target: "目标实例未确定",
+    unreadable: "换包记录不可读",
+    starting: "辅助进程启动中（尚未确认就绪）",
+    ready: "辅助进程已就绪",
+    waiting_for_quit: "等待 DSH 完整退出",
+    waiting_for_unlock: "等待归档解锁",
+    moving: "正在保留原归档",
+    complete: "换包完成，请手动打开 DSH",
+    already_unsealed: "归档已移走，请手动打开 DSH",
+    failed: "换包失败",
+    expired: "等待超时",
+    helper_stopped: "辅助进程已退出"
+  };
+  const KNOWN_DETAIL = {
+    "Helper stopped before completion. Original state requires inspection; use the documented offline recovery if the launcher job ended.":
+      "辅助进程在完成前退出，换包未做完；原归档与运行状态均未被改动。",
+    "Helper stopped before completion; original archive may still be active.":
+      "辅助进程在完成前退出；原归档可能仍在生效。"
+  };
+  const rawDetail = ho && ho.detail ? String(ho.detail) : "";
+  const detailText = rawDetail ? (KNOWN_DETAIL[rawDetail] || "细节已记录，悬停可查看原文") : "";
+  const detailTitle = rawDetail ? "技术详情：" + rawDetail : void 0;
+  const ageMs = ho && ho.updated_at ? Date.now() - Date.parse(ho.updated_at) : null;
+  const ACTIVE = ["starting", "ready", "waiting_for_quit", "waiting_for_unlock", "moving"];
+  const active = !!phase && ACTIVE.indexOf(phase) >= 0;
+  const stale = ["helper_stopped", "expired", "failed"].indexOf(phase) >= 0 && (ageMs == null || ageMs > 600000);
+  const confirmed = state === "unpacked_entry" && hl.process && hl.process.matches_target === true && hl.disk && hl.disk.archive_exists === false;
+  const diskExists = !!(hl.disk && hl.disk.archive_exists === true);
+  const detailSuffix = detailText ? " 详情：" + detailText : "";
+  const winErr = ho && ho.error && ho.error.win32_code != null ? "（Windows 错误 " + ho.error.win32_code + "）" : "";
+
+  // 1) 已从解包目录启动（换包完成）——折叠成绿色说明
+  if (confirmed && !sealed) {
     return h(
-      "p",
-      { className: "dshpp-warn", role: "status" },
-      note,
-      diskNote,
-      handoff,
-      detail
+      "details",
+      { className: "dshpp-layout-details" },
+      h("summary", null, "✓ 已从解包目录启动（换包完成）"),
+      h(
+        "p",
+        { className: "dshpp-note", title: detailTitle },
+        "当前从解包目录运行，磁盘上的 app.asar 已移走，补丁写入磁盘目录。",
+        detailSuffix
+      )
     );
   }
+
+  // 2) 换包进行中——中性提示，不算错误
+  if (active) {
+    return h(
+      "p",
+      { className: "dshpp-note", role: "status", title: detailTitle },
+      "换包进行中：" + (PHASE[phase] || phase) + "。完成前请勿强制结束 DSH。",
+      detailSuffix
+    );
+  }
+
+  // 3) 正常运行（从 app.asar 启动 / 未安排换包 / 上次换包已陈旧收尾 / 仅需重新打开）——中性说明，不制造恐慌
+  const benignPhase = phase === "complete" || phase === "already_unsealed";
+  if (!phase || phase === "not_scheduled" || stale || benignPhase) {
+    let msg;
+    if (benignPhase) {
+      msg = "换包已" + (phase === "complete" ? "完成" : "移走归档") + "。请手动重新打开 DSH，即会从解包目录启动。";
+    } else if (state === "archive_entry") {
+      msg = "DSH 正从 app.asar 正常运行。破甲补丁已在运行内存生效；磁盘上的 app.asar 未改动属于正常状态，无需处理。";
+      if (phase && phase !== "not_scheduled") {
+        msg += " 上次换包尝试「" + (PHASE[phase] || phase) + "」已结束，与当前运行无关。";
+      }
+      msg += " 如需把补丁一并写入磁盘目录，点上方「应用」即可。";
+    } else if (state === "unpacked_entry") {
+      msg = "已从解包目录启动，但未能完全确认当前进程即该目录（可能有多实例），请留意。";
+    } else {
+      msg = "未能确认当前 DSH 的运行方式（不影响正常使用）。";
+    }
+    return h("p", { className: "dshpp-note", role: "status", title: detailTitle }, msg);
+  }
+
+  // 4) 真失败或异常布局——警示但全部中文化
   return h(
-    "details",
-    { className: "dshpp-layout-details" },
-    h("summary", null, "\u2713 \u5DF2\u4ECE\u89E3\u5305\u76EE\u5F55\u542F\u52A8\uFF08\u6362\u5305\u5B8C\u6210\uFF09"),
-    h("p", { className: "dshpp-note" }, note, diskNote, handoff, detail)
+    "p",
+    { className: "dshpp-warn", role: "status", title: detailTitle },
+    "换包状态：" + (PHASE[phase] || phase) + "。",
+    diskExists ? " 目标磁盘仍有 app.asar。" : "",
+    detailSuffix,
+    winErr
   );
 }
 function VersionNotice({ info }) {
