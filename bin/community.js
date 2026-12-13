@@ -197,7 +197,7 @@ if (LEGACY[op]) {
     const { selfCheck } = await import("../lib/selfcheck.js");
     // 从 CLI 直接跑（node bin/community.js）时 argv 指向插件自身，currentHost() 认不出宿主；
     // selfCheck 允许传空 aiBase 走自己的解析，这里把 DSH_HOME 一起传下去，避免用默认值再猜一次。
-    const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome());
+    const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome(), { profile: process.env.PURGE_PROFILE_DIR });
     process.exitCode = report.state === "broken" ? 1 : 0;
     if (rawArgs.includes("--json")) result = report;
     else {
