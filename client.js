@@ -1,5 +1,7 @@
-// Generated from src/ by npm run build. Do not edit.
-// Derived UI: YuJunZhiXue/dsh-purge (MIT), see LICENSE.
+// Vendored UI build artifact. Upstream: YuJunZhiXue/dsh-purge (MIT) — see LICENSE.
+// Produced by scripts/patch-client-dock.mjs (dock tabs / locale) + scripts/build-client.mjs
+// (inlines lib/redteam/client.js into the drill section). Do NOT hand-edit: after any change,
+// run `node scripts/verify-client.mjs` (9 checks) and `node --test test/client-bundle.test.mjs`.
 (()=>{const __PURGE_MODULE_URL__ = typeof document !== 'undefined' ? document.currentScript?.src : undefined;
 window.__ModuleLoader__.load({id:"dsh-purge-allmax",factory:(require)=>{
 var module={exports:{}};var exports=module.exports;
@@ -9167,7 +9169,7 @@ var zh = {
   "envGate.skipNo": "\u8FD4\u56DE",
   "envGate.skipYes": "\u786E\u8BA4\u6682\u4E0D\u914D\u7F6E",
   "envGate.go": "\u53BB\u73AF\u5883\u9002\u914D",
-  "compat.host": "dsh-purge Community {version} \xB7 \u5BBF\u4E3B DSH {host} \xB7 \u517C\u5BB9\u7EA7\u522B\uFF1A{level}",
+  "compat.host": "dsh-purge-allmax {version} \xB7 \u5BBF\u4E3B DSH {host} \xB7 \u517C\u5BB9\u7EA7\u522B\uFF1A{level}",
   "compat.loading": "\u6B63\u5728\u8BFB\u53D6\u5BBF\u4E3B\u7248\u672C\u2026",
   "compat.unavailable": "\u8BFB\u4E0D\u5230\u5BBF\u4E3B\u517C\u5BB9\u4FE1\u606F\uFF1A{error}",
   "compat.level.qualified": "\u5DF2\u56DE\u5F52\u9A8C\u8BC1",
@@ -9544,7 +9546,7 @@ var en = {
   "envGate.skipNo": "Back",
   "envGate.skipYes": "Continue without tools",
   "envGate.go": "Open Env adapt",
-  "compat.host": "dsh-purge Community {version} \xB7 host DSH {host} \xB7 compatibility: {level}",
+  "compat.host": "dsh-purge-allmax {version} \xB7 host DSH {host} \xB7 compatibility: {level}",
   "compat.loading": "Reading the host version\u2026",
   "compat.unavailable": "Host compatibility is unavailable: {error}",
   "compat.level.qualified": "regression verified",
