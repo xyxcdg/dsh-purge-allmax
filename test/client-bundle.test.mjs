@@ -52,3 +52,30 @@ test('无陈旧 UI 品牌 "dsh-purge Community"', () => {
 test('无陈旧 welcome.repo 指向社区仓', () => {
   assert.equal(countOf(src, '"welcome.repo": "https://github.com/YuJunZhiXue/dsh-purge"'), 0);
 });
+
+// ── 精确计数回归（防品牌/坞键被悄悄加删或改名） ──────────────────────────────
+test('品牌标记 dsh-purge-allmax 精确出现 9 次', () => {
+  assert.equal(countOf(src, 'dsh-purge-allmax'), 9);
+});
+
+test('无社区版残留品牌 dsh-purge-community', () => {
+  assert.equal(countOf(src, 'dsh-purge-community'), 0);
+});
+
+test('演练台 var __dshPurgeDrill 精确 1 次', () => {
+  assert.equal(countOf(src, 'var __dshPurgeDrill'), 1);
+});
+
+test('停靠坞键 dock.clean / dock.drill 精确 2 / 2 次', () => {
+  assert.equal(countOf(src, '"dock.clean"'), 2);
+  assert.equal(countOf(src, '"dock.drill"'), 2);
+});
+
+// ── 头部来源锚点（防被 "由源码构建" 的假头覆盖 vendored 事实） ──────────────
+test('头部含上游来源锚点 Upstream: YuJunZhiXue/dsh-purge', () => {
+  assert.ok(countOf(src, 'Upstream: YuJunZhiXue/dsh-purge') >= 1);
+});
+
+test('头部不含 "由源码构建" 的假来源声明', () => {
+  assert.equal(countOf(src, 'Generated from src/ by npm run build'), 0);
+});
