@@ -101,3 +101,13 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 1.0.0 Windows 解包补丁与新布局（2026-12-15 实机）
+
+Windows 实机把 `resources\app.asar` 展开为 `resources\app\` 与 `resources\runtime\`（runtime 版本 0.2.1-rc.2）。`lib/runtime-layout.js` 新增 `RUNTIME_ENTRIES`（`cli/bin/dsh.cmd`、`cli/bin/dsh`）、`posixPath()` 与 `findRuntimeEntry(runtime)`，`ensureAppRuntimeLink` 改用该入口探测；`lib/windows-asar-handoff.js` 把 `$expectedHash = Archive-Hash` 提到 try 之前，runtimeEntry 检查改为三选一 `$handoffEvidence`（`runtime\cli\bin\dsh.cmd` / `app\lib\main.js` / `app\dsh\node_modules\@deepseek-ai\dsh\lib\bin.js`）。改动量：runtime-layout.js +29/-6，windows-asar-handoff.js +10/-3。
+
+补丁工具 `tools\asarfix\apply-asarfix.mjs --check` 报 already=1（幂等），由 `purge-guard.ps1` 的 asarfix 段接线，改前备份 `.bak-asarfix-20261215-190628`；19:07:49 清掉 51 个旧 DSH-PurgeHelper 存档（清单在 `logs\purge-guard\residue-20261215-1907\purgehelper-tasks.txt`）。
+
+`resources\app.asar.purge-handoff.json` 已为 phase=complete（pid 20076，token 7a873b79-7fd0-44a4-8d10-369711168eb6，archive_sha256 B2797DA5153A08E465F13B1735590A516F289C6B6CEBFA4422679BB3290E92C4）；handoff 看门狗那次没有拉起成功（handoff-watchdog-result.json launched:false），实际由 DSH-PurgeGuard 守护接住。21:26 又清了 DSH-PurgeHandoffWatch-7a873b79 等残留任务并禁用 DSH-Restart-App，存档 `logs\purge-guard\residue-20261215-2126\`。`tools\purge-restart\reload-allmax-now2.ps1` 的端口改为动态探活（备份 .bak-20261215-212957），`logs\purge-restart-mine.json` 补了 note。
+
+文档侧：README.zh-CN.md 与 README.md 逐字节同步（旧 zh-CN 独有的 Qwen Studio 段随同删除），`node scripts/check-docs.mjs` 全绿。
