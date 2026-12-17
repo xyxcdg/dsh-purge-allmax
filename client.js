@@ -13154,6 +13154,7 @@ function CommunityCompatibilityNote() {
   }, []);
   const compat = info && info.compatibility || null;
   const host3 = compat && compat.host_version || "unknown";
+  const followup = info && info.followup && info.followup.ran ? " 自动回归：检查 " + info.followup.checked + " 项，必需漂移 " + (info.followup.drifted || 0) + " 项，可选漂移 " + (info.followup.optionalDrift || 0) + " 项" + (info.followup.stale ? "（报告不是当前宿主版本，待重跑）" : "") : "";
   const text = compat ? t("compat.host", {
     version: info && info.version ? info.version : "\u2014",
     host: host3,
@@ -13167,7 +13168,8 @@ function CommunityCompatibilityNote() {
       style: { margin: "0 20px 10px" }
     },
     text,
-    compat && compat.message ? " " + compat.message : ""
+    compat && compat.message ? " " + compat.message : "",
+    followup
   );
 }
 function CompatibilityNote({ status }) {
