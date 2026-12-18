@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **1.0.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.0.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -102,7 +102,7 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
 
-## 1.0.0 Windows 解包补丁与新布局（2026-12-15 实机）
+## 2.0.0 Windows 解包补丁与新布局（2026-12-15 实机）
 
 Windows 实机把 `resources\app.asar` 展开为 `resources\app\` 与 `resources\runtime\`（runtime 版本 0.2.1-rc.2）。`lib/runtime-layout.js` 新增 `RUNTIME_ENTRIES`（`cli/bin/dsh.cmd`、`cli/bin/dsh`）、`posixPath()` 与 `findRuntimeEntry(runtime)`，`ensureAppRuntimeLink` 改用该入口探测；`lib/windows-asar-handoff.js` 把 `$expectedHash = Archive-Hash` 提到 try 之前，runtimeEntry 检查改为三选一 `$handoffEvidence`（`runtime\cli\bin\dsh.cmd` / `app\lib\main.js` / `app\dsh\node_modules\@deepseek-ai\dsh\lib\bin.js`）。改动量：runtime-layout.js +29/-6，windows-asar-handoff.js +10/-3。
 
