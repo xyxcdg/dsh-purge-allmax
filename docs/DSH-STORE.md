@@ -40,7 +40,7 @@
 
 - 留空路径：复现 `SUBMISSION_PACKAGE_AMBIGUOUS`，候选为 `.` 与 `packages/purge-panel`。
 - 显式 `.`：仅读取根 `package.json` 与 `cordis.patch.yml`，不再读取面板 manifest，目录歧义消失。
-- 市场的 `inferredCompatibility()` 能读到精确版本声明；rc.4/alpha.2 保持 unknown，rc.5 为 compatible，逐项运行操作证据为空而非伪造 passed。
+- 市场的 `inferredCompatibility()` 能读到精确版本声明；0.3.0-rc.4 已于 2026-12-22 按逐条回归报告（checked=86、必需漂移 0、pass_rate=1）写入 `dshReleases=compatible`，alpha.2 保持 unknown，rc.5 为 compatible，逐项运行操作证据为空而非伪造 passed。
 - 完整预检继续在 Bundle 阶段停止：`SUBMISSION_PATCH_AMBIGUOUS: Unsupported Patch inline sequence requires review`。这是另一项门槛，不能把前两项修正说成整体预检通过。
 
 现有 Bundle 含 `inject: [systemPrompt, tools]`、旧插件 `disabled` 迁移条目及 `!!js` 路径配置；市场有界解析器仅接受更窄的语法和操作。即使为字符串加引号，后续语法/操作仍需独立审查。保持 Bundle 原样，不删配置、不降低功能，也不篡改市场检查器。
