@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.0.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.1.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,10 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.1.0 审查修复（2026-12-22）
+
+逐条审查后落地的修复：预设注册/迁移按能力自适应（`adaptListAgents` 不再锁 0.2.2-rc.1，`migratePresetDefinition` 归一化 subagent 配置）、缺件单文件自愈、`presetStatus` 口径统一；拒绝重试识别终态错误 `finish` 并原样透传（不参与空流重试）、审核类错误仍走重试、审计计入已缓冲前缀；兼容报告加 `ok`/`expected`/`patch_total`/`plugin_version` 指纹与字段守卫，写报告失败不记版本并退避重试；`autoContinue` 默认恢复 `false`、`takeRetry` 同 key 可消耗到上限、`inboxBusy` 支持布尔 getter；`community.atomic` 加 Windows rename 退避、快照失败不留半成品目录；`escapeDshInterpolation` 处理连续左花括号；`preset-composition` 拒绝 `__proto__`、修正 `!!js` 判定；`anchor-gate` 的 `maxBootstrapSteps` 恢复生效；红队预设去除转义反引号、修复 toolFilter 按缩进自愈。回归测试见 `test/audit-2.1.0.test.mjs`（与 `test/compat-followup-qualify.test.mjs` 夹具更新）。
 
 ## 2.0.0 Windows 解包补丁与新布局（2026-12-15 实机）
 

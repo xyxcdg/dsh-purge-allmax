@@ -6,10 +6,19 @@ import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { effectiveCompatibility } from '../lib/compat-followup.js';
+import { ALL_PATCHES } from '../lib/core.js';
+import { readFileSync } from 'node:fs';
+
+const pluginVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const TOTAL = ALL_PATCHES.length;
 
 const raw = (host_version = '9.9.9') => ({
   host_version,
   prompt_version: host_version,
+  runtime_supported: true,
+  family_qualified: true,
+  sealed_host: false,
+  layout_found: true,
   qualified: false,
   level: 'unverified',
   kernel: { qualified: false },
@@ -24,9 +33,13 @@ function homeWith(report) {
 }
 
 const cleanReport = (extra = {}) => ({
+  ok: true,
   host_version: '9.9.9',
   ts: '2026-01-01T00:00:00.000Z',
-  checked: 86,
+  plugin_version: pluginVersion,
+  patch_total: TOTAL,
+  expected: TOTAL,
+  checked: TOTAL,
   drifted: [],
   optionalDrift: [{ id: 76 }, { id: 91 }, { id: 54 }],
   chained: [],
