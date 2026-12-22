@@ -38,7 +38,7 @@
       config:
         enabled: true
         excludePresets: []
-        autoApplyOnStart: false
+        autoApplyOnStart: true
         autoUpdateOnStart: false
         autoRevertOnMissing: false
         injectOnce: false

@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.1.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.2.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,14 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.2.0 全自动自愈（2026-12-23）
+
+- `autoApplyOnStart` 默认改为 `true`（`cordis.patch.yml` 同步）：插件启动后的 settle 阶段若检测到宿主补丁与安装不一致，会先自动重锚再 `reapplyInstalled` 写入补丁；`reconcileTick`（默认 8 分钟）同样先重锚再重应用，不再依赖手动点「应用」。
+- 新增 `lib/autoheal.js`：只在**必需补丁**且漂移原因全部为 `anchor_not_found` 时尝试；候选必须由新版源码真实片段构成（首尾行与旧锚点对齐、在文件中唯一出现、原 replace 内存验证命中），全量 `patchDrift` 复验通过才保留覆盖，失败恢复原 `anchor-overrides.json`。正则/多义/缺失文件一律放弃，绝不猜。
+- `compat-followup.runFollowup` 支持 `autoRepair`：版本跟进先自动重锚再写报告；`__ensureFollowup` 只在报告 `promotable/qualified` 时记版本，未通过 60 秒重试；报告新增 `auto_repair` 明细。
+- `refusalRetry` 模型拒绝自动重试仍是原能力，当前 `tuning.json` 为 true；本次未改其行为。
+- 新增 `test/autoheal-2.2.0.test.mjs`；`npm test` 现含 4 个测试文件共 31 项。
 
 ## 2.1.0 审查修复（2026-12-22）
 

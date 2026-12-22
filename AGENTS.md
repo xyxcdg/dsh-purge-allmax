@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**2.1.0** · 适配 DSH Desktop **0.3.0-rc.4**（0.3.0-rc.1 / rc.2 / rc.3 同样通过）
+> 当前版本：**2.2.0** · 适配 DSH Desktop **0.3.0-rc.4**（0.3.0-rc.1 / rc.2 / rc.3 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -22,7 +22,7 @@
 | **权限配置** | profile 的 `cordis.patch.yml` | `danger-full-access` + `approval: never` | `selfcheck` 的「当前 profile 的权限选择」 |
 | **agent 预设** | `unrestricted` 预设 | 新会话下拉里选 | 面板/预设下拉 |
 
-**关键结论**：宿主补丁与权限配置仍为全局；提示词注入和强化段默认全局，可用 `excludePresets` 按预设排除。排除不等于撤销全局补丁。
+**关键结论**：宿主补丁与权限配置仍为全局；提示词注入和强化段默认全局，可用 `excludePresets` 按预设排除。排除不等于撤销全局补丁。2.2.0 起 `autoApplyOnStart` 默认开启：启动 settle（桌面约 4 秒后）会自动重锚并写入宿主补丁，`reconcileTick` 默认每 8 分钟再自愈一次。
 
 ## 2. 生命周期：装 → 应用 → 重开
 
@@ -43,7 +43,7 @@ selfcheck 全绿 = 可以开工
 3. 新装了带工具面/预设的插件（会多出补丁目标）；
 4. 发现模型开始推脱、或者工具突然被追问审批。
 
-一句话：**「应用」是幂等的**，不确定就点它，然后退出重开。
+一句话：**「应用」是幂等的**，不确定就点它，然后退出重开。2.2.0 起上述 1–3 类会在启动/对账时自动重锚并写入（密封 asar 仍按既有换包流程由后台助手完成）；点「应用」是自动重锚失败或需要立即写入时的手动兜底。
 
 ## 3. CLI 参考（全部命令 + 退出码）
 
@@ -118,8 +118,8 @@ purge-community probe new
   2. `replace` 里留一条 `[dsh-purge]` 标记，写进 `markers`；
   3. 在 `test/patch-anchors.test.mjs` 里钉一份真实源码片段做回归；
   4. `optional: true` 用于第三方插件目标（不在场时显示"不适用"而不是失败）。
-- 宿主升级后锚点漂移：`diagnose` 会给出文件、行号、旧锚点首行、以及**可能的新落点**片段。
-- 确认新落点后：`reanchor apply <id> --lines A-B`（先看 dry-run 的候选片段，再加 `--yes` 写入）。覆盖存 `anchor-overrides.json`，引擎会把它当该条的 pattern；`reanchor clear <id>` 撤销。
+- 宿主升级后锚点漂移：`diagnose` 会给出文件、行号、旧锚点首行、以及**可能的新落点**片段。2.2.0 起自动重锚先运行：只处理必需补丁的 `anchor_not_found`，候选需唯一、首尾行对齐且内存替换验证通过，全量复验失败会恢复原覆盖表；正则、多义或缺失目标不猜。
+- 自动重锚未覆盖时：确认新落点后执行 `reanchor apply <id> --lines A-B`（先看 dry-run 的候选片段，再加 `--yes` 写入）。覆盖存 `anchor-overrides.json`，引擎会把它当该条的 pattern；`reanchor clear <id>` 撤销。
 
 ## 8. 预设：`unrestricted`（无限制模式）
 
@@ -133,7 +133,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.1.0 |
+| 插件 | `dsh-purge-allmax` 2.2.0 |
 | 已验证宿主 | DSH Desktop 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |
@@ -150,7 +150,7 @@ purge-community probe new
 
 ## 11. 更新偏好（1.6.5 起）
 
-维护页分别设置自动检查和自动安装。默认只检查，间隔 6 小时；旧 `autoUpdateOnStart` 只作为自动安装偏好的兼容默认值。显式新偏好存于 `$DSH_HOME/dsh-purge/update-preferences.json`，状态存于 `update-status.json`。不要为启用更新打开 `autoApplyOnStart`，不要改动提示词或 profile 权限。
+维护页分别设置自动检查和自动安装。默认只检查，间隔 6 小时；旧 `autoUpdateOnStart` 只作为自动安装偏好的兼容默认值。显式新偏好存于 `$DSH_HOME/dsh-purge/update-preferences.json`，状态存于 `update-status.json`。`autoApplyOnStart` 自 2.2.0 起默认 `true`，只负责宿主补丁自动重锚/重应用，与更新安装开关无关；不要改动提示词或 profile 权限。
 
 `GET /dsh-purge/community` 返回 `update_preferences` 和 `update_status`；`POST` 同一路径，`{op:"preferences",value:{autoCheck:true,autoInstall:false,intervalHours:6}}` 保存偏好。省略字段保留当前值，间隔接受 1–168 的整数。保存不代表安装；安装后等待用户手动重启，不自行调用重启接口。
 

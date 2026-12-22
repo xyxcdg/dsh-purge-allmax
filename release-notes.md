@@ -1,3 +1,15 @@
+# 2.2.0
+
+2.2.0 是全自动自愈版：把「版本自动跟进」和「宿主补丁」接成一条自动链路，锚点漂移时自动受控重锚；模型拒绝自动重试保持原有能力。
+
+- **宿主补丁自动应用**：`autoApplyOnStart` 默认改为 `true`（`cordis.patch.yml` 同步）。启动 settle 与每 8 分钟的 `reconcileTick` 会先自动重锚，再执行原有的 `reapplyInstalled` 写入；重锚无法确认时停在原地，不再盲目重打旧锚点。
+- **自动重锚（`lib/autoheal.js`）**：只处理必需补丁的 `anchor_not_found`；候选必须来自新版源码真实片段（首尾行与旧锚点对齐、文件中唯一、原 replace 内存验证命中），写入后全量 `patchDrift` 复验；失败恢复原 `anchor-overrides.json`。正则、歧义、缺目标不猜，单次最多 8 条。
+- **版本跟进自动修复**：`runFollowup` 支持先自动重锚再写报告，报告新增 `auto_repair` 明细；`__ensureFollowup` 只在报告 `promotable/qualified` 时记版本，未通过 60 秒重试。自动重锚成功后的报告可自动晋升 `qualified`，无需手工加白名单。
+- **拒绝自动重试**：`refusalRetry` 仍是 purge 原有能力，检测拒绝→加固提示→重试；当前 `tuning.json` 为 `true`，本次未改其行为，也不是宿主补丁。
+- **验证**：新增 `test/autoheal-2.2.0.test.mjs`（多行/单行候选、歧义拒绝、边界行变化、正则不自动重锚）；`npm test` 含 4 个文件共 31 项。
+
+---
+
 # 2.1.0
 
 2.1.0 是一次逐条审查后的修复版：修正预设注册/迁移、拒绝重试错误处理、兼容报告校验、备份原子写等问题。
