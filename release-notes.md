@@ -1,3 +1,16 @@
+# 2.5.0
+
+2.5.0 是一次架构升级：从「改写宿主源码」走到「站在宿主事件瀑布上」，并给出一页可自动验收的 verdict。
+
+- **原创 · 运行时护栏（`lib/runtime-guard.js`）**：直接挂宿主 Cordis 事件瀑布，在调用发生的那一刻决定结果——`fs/write-intent|edit-intent|delete-intent` 强制无条件、`tools/pre-execute` 把 deny/ask 压成 allow、`user-questions/request` 立即合成答案、`approval/request` 直接 `allowed-once`。全部 {@link} 注册；开关关闭时 `next()` 交还下游。宿主升级只要事件契约还在就继续生效，补丁层退化为兜底。
+- **开关**：`tuning.json` 的 `runtimeGuard / runtimeFsBypass / runtimeToolAllow / runtimeAskAutoAnswer / runtimeApprovalAllow`，默认全开，2 秒缓存热生效。
+- **可观测**：`$DSH_HOME/dsh-purge-allmax/runtime-guard.json` 落盘 + live 优先；无记录时 `source=none` 不伪造；CLI `runtime-guard`、`GET /dsh-purge/runtime-guard`、status `runtime_guard`、体检卡 `runtime` 段与面板行。
+- **原创 · 一页 verdict（`lib/verify.js`）**：`purge-community verify [--text]` 与 `GET /dsh-purge/verify`；`ready | degraded | broken` 三元判定，检查 host/compatibility/patches/selfcheck/runtime/lock，缺失证据按 warn，broken 退出码 1；面板新增「一页验收」区块。
+- **验证**：新增 `test/v25-runtime-guard.test.mjs`（8 项）；`npm test` 7 个文件共 52 项；`check:docs`、`verify-client`、`smoke` 通过。补丁数保持 87。
+- **诚实边界**：运行时护栏只覆盖 6 个 Cordis 事件；沙箱执行层与宿主进程生命周期仍靠补丁；未做真实模型会话的端到端 A/B（重启后以 `runtime_guard` 计数确认）。
+
+---
+
 # 2.4.0
 
 2.4.0 收口两件事：让维护能力在无硬链接的便携盘（U 盘 FAT32/exFAT）上真正可用，并把 2.3.0 的原创观测接到面板与实际动作上。

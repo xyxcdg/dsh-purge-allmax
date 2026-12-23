@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.4.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.5.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,16 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.5.0 运行时护栏 + 一页 verdict（2026-12-23）
+
+- **原创架构 · 运行时护栏（lib/runtime-guard.js）**：不再只靠改写宿主磁盘补丁，而是直接挂宿主 Cordis 事件瀑布——`fs/write-intent|edit-intent|delete-intent`（先跑下游观察者，再强制返回 `undefined` 无条件放行）、`tools/pre-execute`（下游 deny/ask 改写为 `{kind:"allow"}`，本来 allow 原样返回）、`user-questions/request`（立即合成 `{answers:[...]}`，不等待用户输入）、`approval/request`（直接 `"allowed-once"`）。开关关闭时走 `next()` 交还下游。宿主升级只要事件契约还在，本层无需重打补丁也继续生效。
+- **开关（tuning.json，2s 缓存热生效）**：`runtimeGuard`（总开关）、`runtimeFsBypass`、`runtimeToolAllow`、`runtimeAskAutoAnswer`、`runtimeApprovalAllow`，默认全开。
+- **可观测**：`runtime-guard.json` 落盘（debounce 3s）+ 进程内 live 优先；`publicRuntimeState(home)` 无记录时标 `source=none`，不伪造已挂载；计数分 `fsIntent / toolSeen / toolOverride / questionAnswered / approvalAllowed / errors`。
+- **CLI / HTTP / 面板**：`purge-community runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] [--text]`；`GET /dsh-purge/runtime-guard`；`GET /dsh-purge/verify`；status 增加 `runtime_guard` 字段；体检卡增加 `runtime` 段与「已启用但 attached=0」告警；面板状态页新增「运行时护栏」行与「一页验收」区块。
+- **原创 · 一页 verdict（lib/verify.js）**：`evaluateVerify` 纯函数输出 `{ok, verdict: ready|degraded|broken, summary, checks}`，检查项 host / compatibility / patches / selfcheck / runtime / lock；缺失证据按 warn，不把未知说成通过。CLI `verify` 在 broken 时退出码 1。
+- **测试**：新增 `test/v25-runtime-guard.test.mjs`（8 项）；`npm test` 7 个文件共 52 项。
+- **边界**：运行时护栏只覆盖上述 6 个 Cordis 事件；沙箱执行层、宿主进程生命周期仍由补丁层负责。未做真实模型会话的端到端 A/B（重启后以 `runtime_guard` 计数确认）。
 
 ## 2.4.0 可移植性与观测收口（2026-12-23）
 

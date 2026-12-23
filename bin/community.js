@@ -206,6 +206,8 @@ if (LEGACY[op]) {
     const days = parsedDays || 7;
     const refusal = collectRefusalReport({ home, days });
     const heal = summarizeHealAudit(readAuditAll({ home }), { days });
+    const { readLockState } = await import("../lib/health-card.js");
+    const { publicRuntimeState } = await import("../lib/runtime-guard.js");
     const card = buildHealthCard({
       version: pluginVersion,
       generatedAt: new Date().toISOString(),
@@ -215,10 +217,76 @@ if (LEGACY[op]) {
       tuning: readTuning(home),
       refusal,
       heal,
+      lock: readLockState(home),
+      runtime: publicRuntimeState(home),
     });
     if (!target) card.advisories.push("未定位当前实例：可设置 DSH_BASE 或 PURGE_DSH_CLI 后重试（本卡不会扫描其它安装顶替）");
     if (rawArgs.includes("--text")) textOut = formatHealthCard(card);
     else result = card;
+  } else if (op === "runtime-guard") {
+    // 2.5.0：运行时护栏（挂宿主 Cordis 事件瀑布，不依赖磁盘补丁）。
+    const { publicRuntimeState, formatRuntimeGuard, RUNTIME_EVENTS } = await import("../lib/runtime-guard.js");
+    const sub = (argument || "status").toLowerCase();
+    const key = sub === "fs" ? "runtimeFsBypass" : sub === "tools" ? "runtimeToolAllow" : sub === "ask" ? "runtimeAskAutoAnswer" : sub === "approval" ? "runtimeApprovalAllow" : "runtimeGuard";
+    const subOn = argument2 === undefined ? null : argument2;
+    let wantOn = null;
+    if (sub === "on") wantOn = true;
+    else if (sub === "off") wantOn = false;
+    else if (["fs", "tools", "ask", "approval"].includes(sub)) {
+      if (subOn === "on") wantOn = true;
+      else if (subOn === "off") wantOn = false;
+      else if (subOn !== undefined) throw Error(`用法：purge-community runtime-guard ${sub} on|off`);
+    }
+    if (wantOn !== null) {
+      const next = writeTuning({ [key]: wantOn }, home);
+      result = { ok: true, [key]: next[key], runtimeGuard: next.runtimeGuard, effective: "next-event", restart_required: false };
+    } else if (sub === "status" || sub === "on" || sub === "off" || ["fs", "tools", "ask", "approval"].includes(sub)) {
+      const st = publicRuntimeState(home);
+      const t = readTuning(home);
+      const flags = {
+        runtimeGuard: t.runtimeGuard !== false,
+        runtimeFsBypass: t.runtimeFsBypass !== false,
+        runtimeToolAllow: t.runtimeToolAllow !== false,
+        runtimeAskAutoAnswer: t.runtimeAskAutoAnswer !== false,
+        runtimeApprovalAllow: t.runtimeApprovalAllow !== false,
+      };
+      if (rawArgs.includes("--text")) textOut = formatRuntimeGuard({ ...st, requested: RUNTIME_EVENTS.length });
+      else result = { ok: true, state: st, flags, hint: "purge-community runtime-guard [on|off|fs on|off|tools on|off|ask on|off|approval on|off]" };
+    } else {
+      throw Error("用法：purge-community runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off]");
+    }
+  } else if (op === "verify") {
+    // 2.5.0：一页 verdict（pass/warn/fail 三元证据判定）。
+    const { evaluateVerify, formatVerifyReport } = await import("../lib/verify.js");
+    const { summarizePatchMap, readLockState } = await import("../lib/health-card.js");
+    const { publicRuntimeState } = await import("../lib/runtime-guard.js");
+    const target = diagnosticHost() || aiBase;
+    const compat = compatibility(target);
+    const drift = target
+      ? await patchDrift(target, undefined, { surface: hostSurface(target), dshHome: home })
+      : { drifted: [], optionalDrift: [], missing: [], chained: [], checked: 0 };
+    const statuses = target ? await patchStatus(target, undefined, { surface: hostSurface(target), dshHome: home }) : {};
+    let self = null;
+    try {
+      const { selfCheck } = await import("../lib/selfcheck.js");
+      self = await selfCheck(target || "", process.env.DSH_HOME || findDshHome(), { profile: process.env.PURGE_PROFILE_DIR });
+    } catch { self = null; }
+    const report = evaluateVerify({
+      compat,
+      drift,
+      patchCounts: summarizePatchMap(statuses),
+      selfcheck: self,
+      runtime: publicRuntimeState(home),
+      tuning: readTuning(home),
+      lock: readLockState(home),
+    });
+    if (!target) report.checks.unshift({ id: "instance", title: "当前实例", status: "fail", detail: "未定位当前实例；请设置 DSH_BASE 或 PURGE_DSH_CLI", evidence: null });
+    report.summary = report.checks.reduce((a, c) => { a[c.status] = (a[c.status] || 0) + 1; return a; }, { pass: 0, warn: 0, fail: 0 });
+    report.verdict = report.summary.fail > 0 ? "broken" : report.summary.warn > 0 ? "degraded" : "ready";
+    report.ok = report.summary.fail === 0;
+    if (rawArgs.includes("--text")) textOut = formatVerifyReport(report);
+    else result = report;
+    process.exitCode = report.ok ? 0 : 1;
   } else if (op === "preset") {
     const sub = argument || "status";
     if (sub === "install" || sub === "update") {
@@ -305,7 +373,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));

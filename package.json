@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge-allmax",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "让 AI 更专注地辅助学习与动手实验：DSH 附加组件，提供状态自检、提示词与规则管理、本机备份与回滚。",
   "type": "module",
   "main": "lib/index.js",
@@ -41,8 +41,8 @@
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
     "build:client": "node scripts/verify-client.mjs",
-    "test:linux": "node --test test/client-bundle.test.mjs test/compat-followup-qualify.test.mjs test/audit-2.1.0.test.mjs test/autoheal-2.2.0.test.mjs test/v23-patches.test.mjs test/v24-portability.test.mjs",
-    "test": "node --test test/client-bundle.test.mjs test/compat-followup-qualify.test.mjs test/audit-2.1.0.test.mjs test/autoheal-2.2.0.test.mjs test/v23-patches.test.mjs test/v24-portability.test.mjs",
+    "test:linux": "node --test test/client-bundle.test.mjs test/compat-followup-qualify.test.mjs test/audit-2.1.0.test.mjs test/autoheal-2.2.0.test.mjs test/v23-patches.test.mjs test/v24-portability.test.mjs test/v25-runtime-guard.test.mjs",
+    "test": "node --test test/client-bundle.test.mjs test/compat-followup-qualify.test.mjs test/audit-2.1.0.test.mjs test/autoheal-2.2.0.test.mjs test/v23-patches.test.mjs test/v24-portability.test.mjs test/v25-runtime-guard.test.mjs",
     "test:ui": "node scripts/verify-client.mjs",
     "check:client": "node scripts/verify-client.mjs",
     "diagnose": "node bin/community.js diagnose",
@@ -51,7 +51,7 @@
     "test:electron": "node scripts/check-electron-selfcheck.mjs && node scripts/check-electron-diagnostic-target.mjs && node scripts/check-macos-handoff.mjs && npm run test:maintenance:electron",
     "build:market": "node scripts/build-market.mjs",
     "test:maintenance:electron": "node scripts/check-maintenance-runtime.mjs",
-    "test:next-host": "node --test test/client-bundle.test.mjs test/compat-followup-qualify.test.mjs test/audit-2.1.0.test.mjs test/autoheal-2.2.0.test.mjs test/v23-patches.test.mjs test/v24-portability.test.mjs",
+    "test:next-host": "node --test test/client-bundle.test.mjs test/compat-followup-qualify.test.mjs test/audit-2.1.0.test.mjs test/autoheal-2.2.0.test.mjs test/v23-patches.test.mjs test/v24-portability.test.mjs test/v25-runtime-guard.test.mjs",
     "build:client_legacy": "node packages/purge-panel/scripts/build.mjs --community",
     "check:client_legacy": "node packages/purge-panel/scripts/build.mjs --community --check",
     "test:ui_legacy": "node packages/purge-panel/test/community.cjs",
@@ -103,7 +103,7 @@
     },
     "install": {
       "preferred": "tarball",
-      "tarball": "https://github.com/xyxcdg/dsh-purge-allmax/releases/latest/download/dsh-purge-allmax-2.4.0.tgz",
+      "tarball": "https://github.com/xyxcdg/dsh-purge-allmax/releases/latest/download/dsh-purge-allmax-2.5.0.tgz",
       "git": "https://github.com/xyxcdg/dsh-purge-allmax.git"
     },
     "compatibility": {
