@@ -10,6 +10,7 @@ import { patchApplied } from "../lib/core/shared.mjs";
 import { readAuditAll } from "../lib/audit.js";
 import { summarizeRefusals, formatRefusalReport } from "../lib/refusal-report.js";
 import { buildHealthCard, formatHealthCard, summarizePatchMap, summarizeHealAudit } from "../lib/health-card.js";
+import { BYPASS_LAYERS, rollupLayers } from "../lib/selfcheck.js";
 
 const readyAuthenticated = [
   '\t\t\t} else if (message.type === "ready") this.#authentication.readyCookie().then((authenticationCookie) => {',
@@ -217,4 +218,40 @@ test("2.3.0 体检卡：补丁计数、自愈摘要、告警如实呈现", () =>
   assert.ok(txt.includes("宿主：DSH 0.3.0-rc.4"));
   const clean = buildHealthCard({ version: "2.3.0", compat: { qualified: true, level: "qualified" }, tuning: { refusalRetry: true }, refusal: { counts: {} } });
   assert.deepEqual(clean.advisories, []);
+});
+
+test("2.5.2 自检层：不再引用已合并移除的 #84；82/83 就位时「桌面宿主启动兜底」为 ok", () => {
+  const ids = new Set(ALL_PATCHES.map((p) => p.id));
+  for (const layer of BYPASS_LAYERS) {
+    for (const id of layer.ids) assert.ok(ids.has(id), `${layer.title} 引用了不存在的补丁 #${id}`);
+  }
+  const layer = BYPASS_LAYERS.find((l) => l.title === "桌面宿主启动兜底");
+  assert.deepEqual(layer.ids, [82, 83]);
+  const rolled = rollupLayers({ 82: "applied", 83: "applied" }, true).find((l) => l.title === layer.title);
+  assert.equal(rolled.state, "ok");
+  assert.equal(rolled.ok, true);
+  assert.equal(rolled.applied, 2);
+  assert.equal(rolled.required, 2);
+  assert.deepEqual(rolled.pending, []);
+});
+
+test("2.5.2 #96：0.4.0-alpha.1 客户端压缩后的最后一段锚点仍可命中并落地 cordis/tree 丢帧", () => {
+  const p96 = ALL_PATCHES.find((p) => p.id === 96);
+  const minified = 'record(topic,payload,monotonicMs){this.state.set(topic,record);if(!this.stateFits()){if(previous===void 0)this.state.delete(topic);else this.state.set(topic,previous);throw new Error(`inspector: source state exceeds the source-frame byte limit`)}this.enqueue(record)}replacement(){';
+  const r = applyReplacementsToText(minified, p96, "client.js");
+  assert.equal(r.changed, true);
+  assert.equal(r.hitMismatch, undefined);
+  assert.ok(r.text.includes("if(topic===`cordis/tree`)return; /* [dsh-purge] discard oversized Cordis tree */"));
+  assert.ok(r.text.includes("throw new Error(`inspector: source state exceeds the source-frame byte limit`)"));
+  assert.equal(patchApplied(r.text, p96), true);
+  // 再跑一次必须幂等：不再变更、不重复插入标记。
+  const again = applyReplacementsToText(r.text, p96, "client.js");
+  assert.equal(again.changed, false);
+  assert.equal((r.text.match(/\[dsh-purge\]/g) || []).length, 1);
+});
+
+test("2.5.2 #91：可选旧宿主 cookie 补丁在新版宿主锚点消失时归 skipped 而不是 drifted", () => {
+  const p91 = ALL_PATCHES.find((p) => p.id === 91);
+  assert.equal(p91.optional, true);
+  assert.equal(p91.silentWhenMissing, true);
 });

@@ -11,6 +11,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { installPreset, presetStatus } from "../lib/presets.js";
 import { readBoost, writeBoost } from "../lib/boost.js";
 import { readTuning, writeTuning } from "../lib/tuning.js";
+import { effectiveCompatibility } from "../lib/compat-followup.js";
 import { createProbe, readProbe } from "../lib/probe.js";
 const rawArgs = process.argv.slice(2);
 // 原版 CLI 的全部动作（apply/revert/uninstall/edit/status）原样保留，
@@ -198,7 +199,8 @@ if (LEGACY[op]) {
     const parsedDays = di >= 0 ? Number(rawArgs[di + 1]) : undefined;
     if (di >= 0 && (!Number.isFinite(parsedDays) || parsedDays <= 0)) throw Error("--days 需要正数（天）");
     const target = diagnosticHost() || aiBase;
-    const compat = compatibility(target);
+    // 2.5.2：与面板 / selfCheck 同口径——宿主升级后逐条锚点自动回归全绿时 effectiveCompatibility 才判 qualified。
+    const compat = effectiveCompatibility(compatibility(target), home);
     const drift = target
       ? await patchDrift(target, undefined, { surface: hostSurface(target), dshHome: home })
       : { drifted: [], optionalDrift: [], missing: [], chained: [], checked: 0 };
@@ -263,7 +265,9 @@ if (LEGACY[op]) {
     const { summarizePatchMap, readLockState } = await import("../lib/health-card.js");
     const { publicRuntimeState } = await import("../lib/runtime-guard.js");
     const target = diagnosticHost() || aiBase;
-    const compat = compatibility(target);
+    // 2.5.2：verify 与 selfcheck / 面板使用同一份 effectiveCompatibility，
+    // 不再出现「selfcheck 说 qualified、verify 说 unverified」的自相矛盾。
+    const compat = effectiveCompatibility(compatibility(target), home);
     const drift = target
       ? await patchDrift(target, undefined, { surface: hostSurface(target), dshHome: home })
       : { drifted: [], optionalDrift: [], missing: [], chained: [], checked: 0 };
@@ -352,13 +356,13 @@ if (LEGACY[op]) {
       ? await patchDrift(target, undefined, {surface:hostSurface(target),dshHome:home})
       : {host:"",state:"unknown",checked:0,drifted:[],optionalDrift:[],chained:[],missing:[],
           note:"未定位当前实例；请明确 DSH_BASE 或 PURGE_DSH_CLI，不扫描其他安装"};
-    result = { name: "Purge Community", package: PACKAGE, compatibility: compatibility(target), ...drift };
+    result = { name: "Purge Community", package: PACKAGE, compatibility: effectiveCompatibility(compatibility(target), home), ...drift };
   } else if (op === "status") {
     const target = diagnosticHost();
     result = {
       name: "Purge Community",
       package: PACKAGE,
-      compatibility: compatibility(target),
+      compatibility: effectiveCompatibility(compatibility(target), home),
       host_selection: target ? "explicit-or-running" : "unresolved",
       ...(target ? {} : { hint: "未取得当前实例入口；请指定 DSH_BASE / PURGE_DSH_CLI，或查看正在运行宿主的面板诊断。这不是插件未安装的证明。" }),
       backups: (() => { try { return maintenance().list(); } catch { return []; } })(),

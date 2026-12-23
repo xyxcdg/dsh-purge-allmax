@@ -1,3 +1,15 @@
+# 2.5.2
+
+2.5.2 修复 DSH Desktop 自动升级到 0.4.0-alpha.1 后面板出现的三类告警，并让 CLI 与面板的兼容判定同口径。
+
+- **自检假告警（1 层需确认）**：`lib/selfcheck.js` 的「桌面宿主启动兜底」层仍引用 2.3.0 已并入 #83 并移除的 #84，`status[84]` 恒为 undefined 被误判 unknown。层定义改为 `[82, 83]`，并加回归测试确保所有自检层只引用真实存在的补丁。
+- **可选旧宿主补丁 #91 不再算 drifted**：`BROWSER_COOKIE_NAME_IGNORE_PORT` 只适用于 0.3.0 之前；新版宿主锚点消失属于不适用。`lib/patches/engine.mjs` 加 `silentWhenMissing: true`，状态归 `skipped`，`patchDrift` 仍如实记为可选漂移。
+- **CLI 兼容判定同口径**：`bin/community.js` 的 `health-card` / `verify` / `diagnose` / `status` 改用 `effectiveCompatibility(compatibility(target), home)`，与面板和 selfcheck 一致；0.4.0-alpha.1 的 compat-followup 报告 checked=87、必需漂移 0、pass_rate=1、promotable=true 时自动判 qualified，不再误报 unverified。
+- **0.4.0-alpha.1 适配实测**：`selfcheck` 22/22 host + runtime + config + layout 全绿；`verify` pass 6 / warn 0 / fail 0 → ready；运行时护栏 6/6 已挂载（2.5.1 进程实测）。`#96`（inspector 客户端帧预算，可选）在新宿主压缩后的锚点仍可命中：升级后自动重打因保护客户端 bundle 保持 pending，手动「应用」一次后落地，并在下一轮 8 分钟自愈 revert→apply 后保持 applied（0.4.0-alpha.1 上 `node --check` 验证改写后的客户端语法通过）。
+- **验证**：`test/v23-patches.test.mjs` 新增 3 项（自检层 id 一致性、#96 压缩锚点可应用且幂等、#91 silentWhenMissing），`npm test` 57/57；`verify-client` 9/9、`check:docs`、`smoke` 通过。补丁数保持 87。
+
+---
+
 # 2.5.1
 
 2.5.1 修复 2.5.0 审计发现的假绿与越权改写，并把运行时护栏的能力边界写清楚。

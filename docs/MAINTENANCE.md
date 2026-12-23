@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.5.1**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.5.2**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,14 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.5.2 DSH 0.4.0-alpha.1 升级后告警清零（2026-12-23）
+
+- **自检层 #84 陈旧引用**：2.3.0 已把 #84 并入 #83 并从补丁表移除，但 `lib/selfcheck.js` 的「桌面宿主启动兜底」仍列 `[82,83,84]`，`status[84]` 恒为 undefined 导致该层永远 `unknown`（面板「1 层需确认」）。改为 `[82,83]`；新增回归测试要求所有自检层只引用 `ALL_PATCHES` 中真实存在的 id。
+- **#91 可选旧宿主补丁**：`BROWSER_COOKIE_NAME_IGNORE_PORT` 只适用于 0.3.0 之前，新版宿主锚点消失；`lib/patches/engine.mjs` 加 `silentWhenMissing: true`，状态从 `drifted` 归 `skipped`（`patchDrift` 仍如实列可选漂移）。
+- **CLI 与面板统一兼容口径**：`bin/community.js` 的 `health-card` / `verify` / `diagnose` / `status` 改用 `effectiveCompatibility(compatibility(target), home)`；0.4.0-alpha.1 的 compat-followup 报告 `checked=87 / drifted=0 / pass_rate=1 / promotable=true` 时自动 qualified，不再出现 selfcheck 说 qualified、verify 说 unverified。
+- **0.4.0-alpha.1 真机验收**：`selfcheck` host 22/22、runtime/config/layout 各 1/1、state=ok；`verify` pass 6 / warn 0 / fail 0 → ready；体检卡 applied 66 / pending 0 / drifted 0 / skipped 12 / na 7 / disabled 2；运行时护栏 6/6 已挂载。可选补丁 #96 在新宿主压缩后的 `experimental-inspector` 客户端仍可命中，手动 `apply` 一次写入 `cordis/tree` 丢帧（`node --check` 通过），并在随后 8 分钟自愈 `revert→apply` 周期中保持 applied（自愈阶段为保护客户端 bundle 不重写它，首次需手动应用）。
+- **测试**：`test/v23-patches.test.mjs` 新增 3 项；`npm test` 57/57，`verify-client` 9/9，`check-docs`、`smoke` 通过。补丁数保持 87。
 
 ## 2.5.1 审计修复与边界收口（2026-12-23）
 
