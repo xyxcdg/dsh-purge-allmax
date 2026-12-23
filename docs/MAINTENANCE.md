@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.2.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.3.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,15 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.3.0 社区补丁对齐 + 原创观测（2026-12-23）
+
+- **#83 合并升级**：`DESKTOP_HOST_CLOSE_SETTLES_STARTUP` 用三段精确匹配（官方原版 / 旧 #83 / 旧 #83+#84）迁移到同一份 close handler。close 时一定 settle `readyPromise` 与 control 等待者；signal / code=0 / code=null 只走静默 settle（不触发 `onFailure`，不写 crash log 不弹对话框）；真实非 0 exit 仍走 `this.fail(error)`。同时给 `ready` 的 `readyResolve` 加 `!this.stopping && this.child === child` 守卫，保留异步 cookie 校验原文。旧 #84 并入后从补丁表移除。
+- **#95/#96 inspector 帧预算（可选）**：移植社区 1.8.22 同款预算保留与 `cordis/tree` 超限丢帧；目标键 `experimental-inspector` / `experimental-inspector-client`，文件不在场时 `optional + silentWhenMissing` 静默不适用。补丁总数 86 → 87（新增 2、合并 1）。实测 rc.4：宿主已原生带 `STATE_RECORD_OVERHEAD_BYTES=1024` 与 `maxStatePayloadBytes(maxFrameBytes)` 预算，两条旧「再减 1024」锚点不命中（无副作用）；实际新增的是服务端/客户端 `setState` 对 `cordis/tree` 超限时丢帧保留上一帧，两条均落盘并 `node --check` 通过。
+- **原创 `lib/refusal-report.js` + `refusal-report` CLI**：只读汇总当前与 `.1/.2` 审计：事件计数、重试帧、判定类型、结束形态、最后触发/耗尽时间、耗尽占拒绝事件比（明确标注不等于成功率）。不改运行时行为。
+- **原创 `lib/health-card.js` + `health-card`/`report` CLI**：一页体检卡；输入为 `compatibility()` + `patchDrift()` + `patchStatus()` + `readTuning()` + 拒绝报告 + `summarizeHealAudit()`；`advisories` 如实列未 qualified / 漂移 / 待应用 / 目标缺失 / 重试关闭 / 耗尽 / compat 未过。未定位实例时提示 `DSH_BASE`/`PURGE_DSH_CLI`，不扫描其它安装。
+- **测试**：`test/v23-patches.test.mjs` 7 项；`npm test` 5 个文件共 38 项。真机 0.3.0-rc.4 干跑三个补丁替换后 `node --check` 过；应用与兼容结果见当次发布验收记录。
+- **边界**：未移植社区 1.8.x 的 compaction-guard / signed-sidecars / pnpm10 短路径修复；社区移除的权限类补丁本 fork 保留。
 
 ## 2.2.0 全自动自愈（2026-12-23）
 

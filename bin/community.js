@@ -3,10 +3,10 @@ import path from "node:path";
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import { Maintenance, compatibility, ROOT, PACKAGE } from "../lib/community.js";
-import { findDshHome, patchDrift } from "../lib/core.js";
+import { findDshHome, patchDrift, patchStatus } from "../lib/core.js";
 import { currentHost, diagnosticHost, hostSurface } from "../lib/instance.js";
 import { readOverrides, writeOverride, clearOverride } from "../lib/anchors.js";
-import { logAudit, readAudit } from "../lib/audit.js";
+import { logAudit, readAudit, readAuditAll } from "../lib/audit.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { installPreset, presetStatus } from "../lib/presets.js";
 import { readBoost, writeBoost } from "../lib/boost.js";
@@ -31,6 +31,7 @@ if (LEGACY[op]) {
   process.exitCode = run.status === null ? 1 : run.status;
 } else try {
   let result;
+  let textOut;
   if (op === "audit") {
     const n = rawArgs.includes("--limit") ? Number(rawArgs[rawArgs.indexOf("--limit") + 1]) : 20;
     result = { ok: true, entries: readAudit({ limit: Number.isFinite(n) ? n : 20, home }) };
@@ -179,6 +180,45 @@ if (LEGACY[op]) {
       const probe = readProbe();
       result = { ok: true, active: !!probe, nonce: probe?.nonce || "", hint: "purge-community probe new" };
     }
+  } else if (op === "refusal-report") {
+    // 2.3.0 原创：只读聚合拒绝重试审计（含轮转档），不改任何运行时行为。
+    const { collectRefusalReport, formatRefusalReport } = await import("../lib/refusal-report.js");
+    const di = rawArgs.indexOf("--days");
+    const parsedDays = di >= 0 ? Number(rawArgs[di + 1]) : undefined;
+    if (di >= 0 && (!Number.isFinite(parsedDays) || parsedDays <= 0)) throw Error("--days 需要正数（天）");
+    const report = collectRefusalReport({ home, days: parsedDays });
+    if (rawArgs.includes("--text")) textOut = formatRefusalReport(report);
+    else result = report;
+  } else if (op === "health-card" || op === "report") {
+    // 2.3.0 原创：一页只读体检卡（兼容 + 补丁 + 漂移 + 自愈 + 拒绝重试）。
+    const { buildHealthCard, formatHealthCard, summarizePatchMap, summarizeHealAudit } = await import("../lib/health-card.js");
+    const { collectRefusalReport } = await import("../lib/refusal-report.js");
+    const pluginVersion = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+    const di = rawArgs.indexOf("--days");
+    const parsedDays = di >= 0 ? Number(rawArgs[di + 1]) : undefined;
+    if (di >= 0 && (!Number.isFinite(parsedDays) || parsedDays <= 0)) throw Error("--days 需要正数（天）");
+    const target = diagnosticHost() || aiBase;
+    const compat = compatibility(target);
+    const drift = target
+      ? await patchDrift(target, undefined, { surface: hostSurface(target), dshHome: home })
+      : { drifted: [], optionalDrift: [], missing: [], chained: [], checked: 0 };
+    const statuses = target ? await patchStatus(target, undefined, { surface: hostSurface(target), dshHome: home }) : {};
+    const days = parsedDays || 7;
+    const refusal = collectRefusalReport({ home, days });
+    const heal = summarizeHealAudit(readAuditAll({ home }), { days });
+    const card = buildHealthCard({
+      version: pluginVersion,
+      generatedAt: new Date().toISOString(),
+      compat,
+      drift,
+      patchCounts: summarizePatchMap(statuses),
+      tuning: readTuning(home),
+      refusal,
+      heal,
+    });
+    if (!target) card.advisories.push("未定位当前实例：可设置 DSH_BASE 或 PURGE_DSH_CLI 后重试（本卡不会扫描其它安装顶替）");
+    if (rawArgs.includes("--text")) textOut = formatHealthCard(card);
+    else result = card;
   } else if (op === "preset") {
     const sub = argument || "status";
     if (sub === "install" || sub === "update") {
@@ -267,7 +307,8 @@ if (LEGACY[op]) {
     throw Error(
       "用法：purge-community status | host-status | diagnose | selfcheck [--json] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
-  console.log(JSON.stringify(result, null, 2));
+  if (textOut !== undefined) console.log(textOut);
+  else console.log(JSON.stringify(result, null, 2));
 } catch (e) {
   console.error(e.message);
   process.exitCode = 1;

@@ -1,3 +1,16 @@
+# 2.3.0
+
+2.3.0 对齐社区 1.8.22 的宿主补丁，并把「可观测性」做成原创方向：把看得见的拒绝重试与自愈账本，变成能直接读的一页结论。
+
+- **桌面 Host 退出收尾（社区 1.8.22 #83 合并移植）**：`#83` 升级为 `DESKTOP_HOST_CLOSE_SETTLES_STARTUP`。Host 在启动完成前退出时，`start()` 等待一定会 settle（不再挂死）；关机期间迟到的 `ready` 被忽略。保留 allmax 原有语义：signal / `code=0` / `code=null` 退出仍不触发 `onFailure`（不写 crash log、不弹对话框），只有真正异常的 non-zero exit 才 `fail(error)`。旧 `#84`（code=0 不报错）并入 `#83`，补丁总数 86 → 87（新增两条、合并一条）。
+- **inspector 帧预算（社区 1.8.22 #95/#96 移植，可选）**：Cordis 树快照超限时只丢 `cordis/tree` 这一帧、保留上一帧，不再把 inspector 采集循环炸掉。服务端与客户端各一条；不装 inspector 的宿主静默「不适用」。实测 0.3.0-rc.4 的宿主已原生带 1 KiB 记录开销常量（`STATE_RECORD_OVERHEAD_BYTES=1024`），社区补丁里两条「再预留 1024」的旧锚点在 rc.4 上不再命中；实际生效的是 `cordis/tree` 超限丢帧这一段。
+- **原创 · 拒绝重试观测（`refusal-report`）**：`purge-community refusal-report [--days N] [--text]` 只读汇总当前审计与 `.1/.2` 轮转档：触发重试 / 重试耗尽 / 空流重试 / 终态形态 / 重试帧 / 判定类型 / 最后触发时间。只报真实审计计数，不推算「成功率」。
+- **原创 · 一页体检卡（`health-card` / `report`）**：`purge-community health-card [--text] [--days N]` 汇总宿主版本与兼容等级、87 条补丁状态桶、必需/可选漂移、关键开关、拒绝重试与自愈审计（最近 apply/auto_reanchor/compat_followup），并给出如实告警（未 qualified、待应用、漂移、耗尽、重试关闭等）。未定位实例时提示显式 `DSH_BASE` / `PURGE_DSH_CLI`，不扫描其它安装。
+- **验证**：新增 `test/v23-patches.test.mjs`（7 项：#83 原版/旧 allmax 迁移与语义、#95/#96 片段、拒绝统计、轮转审计读取、体检卡）；`npm test` 5 个文件共 38 项全过。真机 0.3.0-rc.4 干跑 #83/#95/#96 替换后 `node --check` 通过，补丁应用与兼容全绿见发布验收记录。
+- **诚实边界**：本版未搬社区的 compaction-guard / signed-sidecars / pnpm10 短路径修复；它们属于社区 1.8.x 的安装/压缩链路，与本 fork 的职责面不同。社区 1.8.x 主动移除的权限类补丁，allmax 继续保留。
+
+---
+
 # 2.2.0
 
 2.2.0 是全自动自愈版：把「版本自动跟进」和「宿主补丁」接成一条自动链路，锚点漂移时自动受控重锚；模型拒绝自动重试保持原有能力。
