@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.5.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.5.1**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,15 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.5.1 审计修复与边界收口（2026-12-23）
+
+- **H1 · tools/pre-execute**：下游返回 `{kind:"cancel"}` 原样透传（abort 不再被改成放行）；下游抛错计 `errors` 后原样抛出，不再伪装成 `allow`。只把 `deny/ask` 压成 `{kind:"allow"}`。
+- **H2 · verify 不再假绿**：`readRuntimeStateFile` 增加 `pidAlive/stale`（`isPidAlive` 判活）；`evaluateVerify` 要求 `attached === requested` 且事件全 ok，过期进程记录/未确认 pid 存活/warn 或 `enabled=false` 都按 warn，半挂载按 fail。
+- **M1 · 缺证据显式告警**：`selfcheck` 缺失与 `patchCounts.total` 缺失都记为 warn，不再静默消失后得出 `ready`。
+- **M2 · 文档边界收口**：运行时护栏只覆盖 6 个 Cordis 事件点；`dsh-tool-fs` 先走 `sandbox.resolvePolicy` 再发 `fs/*-intent`（`fs/*-intent` 是观察/CAS 守卫），`tools/pre-execute` 返回 allow 后宿主仍会跑 `tools.checkGuards`，已打补丁的 `dsh-user-approval` 在瀑布前就短路。宿主升级后的主保障是 `autoApplyOnStart` + 8 分钟 reconcile 重打 87 条补丁。
+- **L1/L2**：`runtime-guard on|off` 同步写落盘文件的 `enabled`；体检卡对 `attached < requested` 与 `counts.errors > 0` 也出 advisory。
+- **测试**：`test/v25-runtime-guard.test.mjs` 由 8 项扩到 10 项（新增 verify 假绿回归、pid/stale/sync 两项；tools/pre-execute 用例补 cancel/throw 断言），`npm test` 7 文件共 54 项。
 
 ## 2.5.0 运行时护栏 + 一页 verdict（2026-12-23）
 

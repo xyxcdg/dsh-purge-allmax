@@ -225,7 +225,7 @@ if (LEGACY[op]) {
     else result = card;
   } else if (op === "runtime-guard") {
     // 2.5.0：运行时护栏（挂宿主 Cordis 事件瀑布，不依赖磁盘补丁）。
-    const { publicRuntimeState, formatRuntimeGuard, RUNTIME_EVENTS } = await import("../lib/runtime-guard.js");
+    const { publicRuntimeState, formatRuntimeGuard, syncRuntimeFileEnabled, RUNTIME_EVENTS } = await import("../lib/runtime-guard.js");
     const sub = (argument || "status").toLowerCase();
     const key = sub === "fs" ? "runtimeFsBypass" : sub === "tools" ? "runtimeToolAllow" : sub === "ask" ? "runtimeAskAutoAnswer" : sub === "approval" ? "runtimeApprovalAllow" : "runtimeGuard";
     const subOn = argument2 === undefined ? null : argument2;
@@ -239,6 +239,8 @@ if (LEGACY[op]) {
     }
     if (wantOn !== null) {
       const next = writeTuning({ [key]: wantOn }, home);
+      // 2.5.1：同步落盘文件的 enabled 字段，避免 CLI 刚关掉时另一处读到旧的 enabled=true。
+      syncRuntimeFileEnabled(home, next.runtimeGuard !== false);
       result = { ok: true, [key]: next[key], runtimeGuard: next.runtimeGuard, effective: "next-event", restart_required: false };
     } else if (sub === "status" || sub === "on" || sub === "off" || ["fs", "tools", "ask", "approval"].includes(sub)) {
       const st = publicRuntimeState(home);

@@ -1,3 +1,16 @@
+# 2.5.1
+
+2.5.1 修复 2.5.0 审计发现的假绿与越权改写，并把运行时护栏的能力边界写清楚。
+
+- **H1**：`tools/pre-execute` 只把 `deny/ask` 改写成 `{kind:"allow"}`；下游返回 `cancel` 原样透传，下游抛错计 `errors` 并原样抛出。
+- **H2**：`verify` 不再把过期/半挂载记录当通过——落盘记录带 `pidAlive/stale`，要求 6/6 且无失败事件；`enabled=false` 或 pid 存疑按 warn，半挂载按 fail。
+- **M1**：`selfcheck` 或补丁计数缺失时出 warn，不再静默给出 `ready`。
+- **M2**：运行时护栏只覆盖 6 个 Cordis 事件点；沙箱策略、`tools.guard()`、宿主进程生命周期仍由 87 条补丁负责；宿主升级主保障是 `autoApplyOnStart` + 8 分钟 reconcile。
+- **L1/L2**：CLI 开关同步落盘 `enabled`；体检卡对 `attached<requested` 与累计错误出 advisory。
+- **验证**：`npm test` 54/54（`test/v25-runtime-guard.test.mjs` 8 → 10 项，tools/pre-execute 用例补 cancel/throw 断言）；补丁数保持 87。
+
+---
+
 # 2.5.0
 
 2.5.0 是一次架构升级：从「改写宿主源码」走到「站在宿主事件瀑布上」，并给出一页可自动验收的 verdict。

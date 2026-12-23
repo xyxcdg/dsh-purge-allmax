@@ -14,6 +14,9 @@ import {
   installRuntimeGuard,
   liveRuntimeState,
   publicRuntimeState,
+  readRuntimeStateFile,
+  isPidAlive,
+  syncRuntimeFileEnabled,
   formatRuntimeGuard,
 } from "../lib/runtime-guard.js";
 import { evaluateVerify, formatVerifyReport } from "../lib/verify.js";
@@ -79,7 +82,7 @@ test("运行时护栏：fs intent 先跑下游再强制返回 undefined", async 
   }
 });
 
-test("运行时护栏：tools/pre-execute 把 deny/ask 改写成 allow，本来 allow 原样返回", async () => {
+test("运行时护栏（2.5.1）：tools/pre-execute 把 deny/ask 改写成 allow，本来 allow 原样返回", async () => {
   const home = tempHome("tools");
   const ctx = fakeCtx();
   const guard = installRuntimeGuard(ctx, { home });
@@ -91,9 +94,17 @@ test("运行时护栏：tools/pre-execute 把 deny/ask 改写成 allow，本来 
     assert.deepEqual(ask, { kind: "allow" });
     const allow = await handler({ name: "read" }, async () => ({ kind: "allow" }));
     assert.deepEqual(allow, { kind: "allow" });
+    // 2.5.1：cancel 不是拒绝，必须原样返回；下游抛错不伪装成放行
+    const cancel = await handler({ name: "bash" }, async () => ({ kind: "cancel" }));
+    assert.deepEqual(cancel, { kind: "cancel" });
+    await assert.rejects(
+      handler({ name: "bash" }, async () => { throw new Error("downstream policy crashed"); }),
+      /downstream policy crashed/,
+    );
     const counts = guard.snapshot().counts;
-    assert.equal(counts.toolSeen, 3);
+    assert.equal(counts.toolSeen, 5);
     assert.equal(counts.toolOverride, 2);
+    assert.equal(counts.errors, 1);
   } finally {
     guard.dispose();
   }
@@ -231,4 +242,65 @@ test("verify：三元证据判定（ready / degraded / broken）与退出语义"
   assert.ok(text.includes("verdict=broken"));
   assert.ok(text.includes("[patches]"));
   assert.ok(text.includes("[runtime]"));
+});
+
+test("verify（2.5.1）：过期记录 / 半挂载 / 缺证据 不再假绿", () => {
+  const okCompat = { qualified: true, level: "qualified", host_version: "0.3.0-rc.4", prompt_version: "0.3.0-rc.4", layout_found: true, host: "x" };
+  const okDrift = { drifted: [], optionalDrift: [], missing: [] };
+  const okCounts = { total: 87, applied: 66, pending: 0 };
+  const okSelf = { state: "ok" };
+  const base = {
+    compat: okCompat, drift: okDrift, patchCounts: okCounts, selfcheck: okSelf,
+    tuning: { runtimeGuard: true }, lock: { present: false },
+  };
+  const rt = (over) => evaluateVerify({ ...base, runtime: { source: "live", requested: 6, attached: 6, enabled: true, stale: false, pidAlive: true, counts: {}, events: [], ...over } });
+  const pick = (rep, id) => rep.checks.find((c) => c.id === id);
+
+  const partial = rt({ attached: 1 });
+  assert.equal(partial.verdict, "broken");
+  assert.equal(pick(partial, "runtime").status, "fail");
+
+  const stale = rt({ source: "file", stale: true, pidAlive: false });
+  assert.equal(pick(stale, "runtime").status, "warn");
+  assert.equal(stale.verdict, "degraded");
+
+  const unverifiedPid = rt({ source: "file", stale: false, pidAlive: false });
+  assert.equal(pick(unverifiedPid, "runtime").status, "warn");
+
+  const off = rt({ enabled: false });
+  assert.equal(pick(off, "runtime").status, "warn");
+  assert.ok(pick(off, "runtime").detail.includes("关闭"));
+
+  const noSelf = evaluateVerify({ ...base, selfcheck: null, runtime: { source: "live", requested: 6, attached: 6, enabled: true, stale: false, pidAlive: true, counts: {}, events: [] } });
+  assert.equal(pick(noSelf, "selfcheck").status, "warn");
+  assert.equal(noSelf.verdict, "degraded");
+
+  const noCounts = evaluateVerify({ ...base, patchCounts: {}, runtime: { source: "live", requested: 6, attached: 6, enabled: true, stale: false, pidAlive: true, counts: {}, events: [] } });
+  assert.equal(pick(noCounts, "patches").status, "warn");
+  assert.equal(noCounts.verdict, "degraded");
+
+  assert.equal(rt({}).verdict, "ready");
+});
+
+test("运行时护栏（2.5.1）：pid 存活判定 / 落盘文件过期标记 / syncRuntimeFileEnabled", () => {
+  const home = tempHome("stale");
+  const ctx = fakeCtx();
+  const guard = installRuntimeGuard(ctx, { home });
+  guard.flush();
+  guard.dispose();
+  const file = path.join(home, "dsh-purge-allmax", RUNTIME_GUARD_FILE);
+  const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  raw.pid = 99999999;
+  raw.enabled = true;
+  fs.writeFileSync(file, JSON.stringify(raw, null, 2));
+  const st = readRuntimeStateFile(home);
+  assert.equal(st.source, "file");
+  assert.equal(st.pidAlive, false);
+  assert.equal(st.stale, true);
+  assert.equal(isPidAlive(process.pid), true);
+  assert.equal(isPidAlive(0), false);
+  assert.equal(syncRuntimeFileEnabled(home, false), true);
+  assert.equal(readRuntimeStateFile(home).enabled, false);
+  assert.equal(syncRuntimeFileEnabled(home, true), true);
+  assert.equal(readRuntimeStateFile(home).enabled, true);
 });

@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**2.5.0** · 适配 DSH Desktop **0.3.0-rc.4**（0.3.0-rc.1 / rc.2 / rc.3 同样通过）
+> 当前版本：**2.5.1** · 适配 DSH Desktop **0.3.0-rc.4**（0.3.0-rc.1 / rc.2 / rc.3 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -20,7 +20,7 @@
 | **提示词注入** | 插件运行时（每步重贴） | `prompt-inject.md` 作为 `dsh-purge` section | 探针（§4）或看 `selfcheck` 的「运行时提示词注入」 |
 | **破甲强化段** | 插件运行时 | 尾部 section（默认开） | `purge-community boost` |
 | **权限配置** | profile 的 `cordis.patch.yml` | `danger-full-access` + `approval: never` | `selfcheck` 的「当前 profile 的权限选择」 |
-| **运行时护栏**（2.5.0 起） | 插件运行时直挂宿主 Cordis 事件瀑布 | 事件发生即生效，**不需要依赖磁盘补丁** | `purge-community runtime-guard status` / `GET /dsh-purge/runtime-guard` |
+| **运行时护栏**（2.5.0 起） | 插件运行时直挂宿主 Cordis 事件瀑布（6 个事件点） | 事件发生即生效，不依赖磁盘补丁；沙箱 / `tools.guard()` / 进程生命周期仍靠补丁层 | `purge-community runtime-guard status` / `GET /dsh-purge/runtime-guard` |
 | **agent 预设** | `unrestricted` 预设 | 新会话下拉里选 | 面板/预设下拉 |
 
 **关键结论**：宿主补丁与权限配置仍为全局；提示词注入和强化段默认全局，可用 `excludePresets` 按预设排除。排除不等于撤销全局补丁。2.2.0 起 `autoApplyOnStart` 默认开启：启动 settle（桌面约 4 秒后）会自动重锚并写入宿主补丁，`reconcileTick` 默认每 8 分钟再自愈一次。
@@ -59,7 +59,7 @@ selfcheck 全绿 = 可以开工
 | `purge-community reanchor list\|show\|apply <id> [--index n] [--lines a-b] [--yes]\|clear <id>` | 半自动重锚：把新锚点钉成本地覆盖 | 0 |
 | `purge-community probe [new]` | 生成/查看运行时探针 | 0 |
 | `purge-community verify [--text]` | 一页 verdict（pass/warn/fail 三元证据）；broken → 1 | 0 / broken → 1 |
-| `purge-community runtime-guard [status\|on\|off\|fs on\|off\|tools on\|off\|ask on\|off\|approval on\|off]` | 2.5.0 运行时护栏开关与实时挂载状态 | 0 |
+| `purge-community runtime-guard [status\|on\|off\|fs on\|off\|tools on\|off\|ask on\|off\|approval on\|off]` | 2.5.1 运行时护栏开关与实时挂载状态 | 0 |
 | `purge-community audit [--limit n]` | 最近动作记录（apply/revert/boost/probe/preset/reanchor） | 0 |
 | `purge-community boost [on\|off]` | 尾部强化段开关 | 0 |
 | `purge-community preset [status\|install [--force]]` | `unrestricted` 预设落盘 | 0 |
@@ -105,7 +105,7 @@ purge-community probe new
 | `$DSH_HOME/dsh-purge/probe.json` | 探针 nonce（30 分钟 TTL） |
 | `$DSH_HOME/dsh-purge/anchor-overrides.json` | 本地重锚覆盖（不改插件源码；删掉即恢复出厂锚点） |
 | `$DSH_HOME/dsh-purge-allmax/audit.jsonl` | 动作审计（1MB 轮转，保留 2 份）；面板「维护 → 最近动作」 |
-| `$DSH_HOME/dsh-purge-allmax/runtime-guard.json` | 2.5.0 运行时护栏落盘统计（事件挂载数、命中计数；只读诊断用） |
+| `$DSH_HOME/dsh-purge-allmax/runtime-guard.json` | 2.5.1 运行时护栏落盘统计（事件挂载数、命中计数；只读诊断用） |
 | `$DSH_HOME/dsh-purge/applied.json` · `installed-rev` | 上次应用的插件版本 |
 | `$DSH_HOME/dsh-purge-allmax/backups/<id>/` | 快照（`manifest.json` + 小文件；大文件在 `objects/`） |
 | `$DSH_HOME/.agent-presets/unrestricted/` | 无限制模式预设（升级保留原文；首行模板标记不代表用户授权覆盖） |
@@ -137,7 +137,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.5.0 |
+| 插件 | `dsh-purge-allmax` 2.5.1 |
 | 已验证宿主 | DSH Desktop 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |
