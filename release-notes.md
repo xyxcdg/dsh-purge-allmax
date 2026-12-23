@@ -1,3 +1,24 @@
+# 2.6.0
+
+2.6.0 是从底层到代码层的全量审计修复版：补丁引擎、漂移/就绪判定、自愈与体检、更新器与解压/overlay 文件安全、桌面与 Web 重启路径、运行时护栏/重试、红队面板 API 与模板检索均有关键修复。宿主补丁保持 87 条；默认行为与既有用户数据格式兼容。
+
+## 修复与加固
+
+- **补丁引擎与就绪判定**：`#92`（`HOST_MAX_HTTP_HEADER_SIZE`）增加 `skipIfMarked`，重复应用不再叠加 `--max-http-header-size`。`patchDrift` 把 `pending` / `unmatched` / `unknown` 分别以 `pending_apply` / `unmatched` / `unknown_status` 计入必需漂移，`compat-followup` 不再把未就绪宿主误算成 `pass_rate=1 / promotable=true`。`selfcheck` 对未归入 22 层的必需补丁追加「其他未归层必需补丁」兜底层。`reapply.statusHasUnfinishedRequired` 将任何非就绪必需状态视为未对齐，读取失败 fail-closed；`hostCleanEnoughToKeep` 读取失败返回 false。
+- **自愈与体检**：`autoheal` 只对 `anchor_drift` / `partial_drift` 执行重锚定，`pending_apply` 等不再误触失败。`compat_followup` 审计行增加 `ok`（仅当报告通过、写入无错且可晋升/已合格时为 true），旧行缺失 `ok` 计入未知。体检卡统计 `unmatched` / `unknown` 并出告警；兼容跟进失败与结果未知分别告警。
+- **更新器与状态文件**：`swapDir` 首次 `renameSync(target→retired)` 失败时保留原安装目录并抛「目标目录未改动」，避免 Windows 占用导致误删现有安装。`copyTree` 的 `skip` 只对顶层生效（嵌套 `manifest.json` 保留）。`update.js` 外层回滚遇到内部已恢复时不再二次覆盖。`update-state.readJson` 只在 ENOENT 时返回 null，损坏 `channel.json` / `auto-update-guard.json` / `upstream-state.json` 上抛；损坏 `version-history.json` 先改名隔离保留原件再继续。`update-policy.record` 使用 O_EXCL 锁文件串行化读改写。
+- **解压与 overlay**：`extract-asar` 的 unpacked overlay 对已存在目标按大小+内容比对，不一致则临时文件+rename 重写，避免截断产物残留。`zip-extract` 拒绝绝对路径、盘符、控制字符、ADS 冒号、Windows 设备名（CON/NUL/COM1…）与尾随点/空格；Windows 下大小写折叠去重；`extractZipArchive` 统一走 Node 解压（路径边界/大小上限/只写普通文件一条实现）。
+- **宿主与 Web 运行时**：`spawnHelper`、`wscript` 重启与 `web.spawnRestartHelper` 增加 `error` 监听，子进程真正 `spawn` 后才退出宿主；`scheduleAsarRenameWhenIdle` O_EXCL 原子建锁并在 spawn 失败时释放；卸载用 helper 改为随机名 + `O_EXCL`。`rules` cwd 必须为存在目录，`toggle-cwd` 目标必须属于当前扫描结果。状态缓存按 generation 失效（成功写操作后立即失效）；路由统一 try/catch 与 500 收尾；清理 mnemon 后删除 ctx 标志；客户端 `restartDsh` 看门狗清理并重置挂起状态。
+- **运行时护栏与重试**：`chooseQuestionAnswer` 找不到明确同意标签时不再盲选 `options[0]`（可能是否决），改为 `selected:[]` + `custom` 自动放行文案。`continue-retry` 适配 DSH 0.4.0 `agent/request-finish`：按 `reason.kind` 只对 `error` / `aborted` 重试，成功请求不重发。
+- **红队面板**：`redteamApiGuard` 要求 Host 存在、回环连接必须配本机 Host（防 DNS rebinding）、Origin 仅放行同源 / `app:` / `null`、Content-Type 必须 JSON；`skillRead` 增加技能名与路径边界校验。`savePoc` 限制在 pocs 目录内，`addShot` 同名截图自动加序号不覆盖；`syncAnchorGate` 改原子写。模板索引新增类别列，`searchTemplates` 支持 `offset/category` 分页与类别过滤并返回 `matched/offset/byCategory`，`templateStats` 返回各类别计数；`redteam_preflight` 改用 store.root 平台汇总；`redteam/client` 与 root `client.js` 的 `api` 统一捕获网络/解析异常。
+
+## 验证
+
+- 新增 `test/v26-audit-fixes.test.mjs` 13 项（#92 幂等、自检追加层、必需未就绪判定、无同意标签不盲选、体检卡新告警、redteam 守卫、continue-retry 事件、损坏状态隔离、copyTree 嵌套保留、swapDir 失败保留原目录、zip 路径防护与 Node 解压、audit 自动建目录、模板分页/类别）。
+- `npm test` 8 文件 70/70；`node scripts/verify-client.mjs` 9/9；`node scripts/check-docs.mjs`、全量 `node --check`、`npm pack --ignore-scripts` + `node scripts/smoke.mjs` 通过。
+- 2.6.0 的本地 5 个 profile 与 U 盘 profile 部署验收结果见 `docs/releases/2.6.0.md`。
+
+---
 # 2.5.2
 
 2.5.2 修复 DSH Desktop 自动升级到 0.4.0-alpha.1 后面板出现的三类告警，并让 CLI 与面板的兼容判定同口径。

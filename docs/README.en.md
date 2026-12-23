@@ -8,7 +8,9 @@ A self-hosted add-on for DeepSeek Harness (known in the community as a 破甲 / 
 
 [![Release](https://img.shields.io/github/v/release/xyxcdg/dsh-purge-allmax?label=release)](https://github.com/xyxcdg/dsh-purge-allmax/releases)
 
-Current version 2.5.2 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
+Current version 2.6.0 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
+
+2.6.0 is a full bottom-up audit release: idempotent patch #92, strict drift and readiness accounting, fail-closed reapply, safer updater/zip/overlay handling, guarded redteam API, and 70/70 tests (13 new regression tests).
 
 **Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this independent distribution is not an official upstream release.
 
@@ -51,7 +53,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.5.2/dsh-purge-allmax-2.5.2.tgz"
+dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.6.0/dsh-purge-allmax-2.6.0.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -78,7 +80,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 ## Compatibility
 
-Plugin `dsh-purge-allmax` 2.5.2 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-allmax` 2.6.0 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 

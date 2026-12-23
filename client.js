@@ -849,7 +849,7 @@ var __dshPurgeDrill = (() => {
       });
     }
     return data;
-  });
+  }).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
   let ui = { open: true, tab: "assets" };
   const subs = /* @__PURE__ */ new Set();
   const setUI = (patch) => {
@@ -8985,6 +8985,7 @@ function writeDrillAuth(ok) {
   setDrillAuthLocal(ok);
   if (!ok) return;
   drillGrantPosting += 1;
+  pendingStatus = null;
   fetch(apiUrl("/dsh-purge/drill-grant"), {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -11302,6 +11303,7 @@ function restartDsh(setNotice, setBusy, t, surface) {
     setBusy(false);
   };
   let sawDrop = false;
+  pendingStatus = null;
   const watch = setTimeout(() => {
     if (sawDrop) return;
     stop("");
@@ -11322,6 +11324,8 @@ function restartDsh(setNotice, setBusy, t, surface) {
     const next = d && d.surface || surf;
     const full = next === "desktop" || d && d.fullApp || desktop;
     if (full && d.already) {
+      // 2.6.0：already 分支同样等待换包完成，清掉 25s 误报看门狗。
+      clearTimeout(watch);
       setNotice({ kind: "ok", text: hostText(t, "restarting", next) });
       return;
     }
@@ -11331,7 +11335,11 @@ function restartDsh(setNotice, setBusy, t, surface) {
       return;
     }
     setNotice({ kind: "ok", text: hostText(t, "restarting", next) });
-    if (full) return;
+    if (full) {
+      // 2.6.0：桌面端重启请求已发出，看门狗不再适用。
+      clearTimeout(watch);
+      return;
+    }
     clearTimeout(watch);
     restartOnce = false;
     waitForRestart(setNotice, setBusy, t);
@@ -11743,6 +11751,8 @@ function PurgifySection({ page = "status", onStatus } = {}) {
         setAskRestart(false);
         setNotice({ kind: "idle", text: "" });
         const applyContent = action === "apply" ? readPromptBox() : "";
+        // 2.6.0：写操作走裸 fetch，必须清掉在途 status 去重，避免 loadAll 复用旧状态。
+        pendingStatus = null;
         fetch(apiUrl("/dsh-purge/" + action), {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -13368,7 +13378,7 @@ function SettingsRoot(props = {}) {
       h(
         "span",
         { className: "dshpp-native-badge" },
-        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.5.2"
+        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.6.0"
       )
     ),
     h(CompatibilityNote, { status: backendStatus }),
@@ -13524,7 +13534,7 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "\u63D2\u4EF6 ",
-      h("b", null, info?.plugin_version || "2.5.2")
+      h("b", null, info?.plugin_version || "2.6.0")
     )
   );
 }
@@ -13563,11 +13573,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "2.5.2") return null;
+  if (!backend || backend === "2.6.0") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.5.2"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
+    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.6.0"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
   );
 }
 function PurgePage() {
@@ -13617,7 +13627,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "\u6EE1\u8840 2.5.2"
+            "\u6EE1\u8840 2.6.0"
           ) : null
         )
       )

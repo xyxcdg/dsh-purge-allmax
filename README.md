@@ -9,9 +9,9 @@
 [![Release](https://img.shields.io/github/v/release/xyxcdg/dsh-purge-allmax?label=release)](https://github.com/xyxcdg/dsh-purge-allmax/releases)
 [![Checks](https://github.com/xyxcdg/dsh-purge-allmax/actions/workflows/community.yml/badge.svg)](https://github.com/xyxcdg/dsh-purge-allmax/actions/workflows/community.yml)
 
-当前版本 **2.5.2** · 适配 **DSH Desktop 0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过） · [English](docs/README.en.md)
+当前版本 **2.6.0** · 适配 **DSH Desktop 0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过） · [English](docs/README.en.md)
 
-2.5.2 适配 DSH Desktop 0.4.0-alpha.1 并清零升级后的假告警：修掉自检「桌面宿主启动兜底」层仍引用已并入 #83 的旧 #84 导致「1 层需确认」；可选旧宿主补丁 #91 在新版锚点消失时归 skipped 不再计入 drifted；CLI `verify` / `health-card` / `diagnose` 与面板统一用 `effectiveCompatibility`，逐条回归全绿自动 qualified 后不再误报 unverified。运行时护栏（`lib/runtime-guard.js`，6 个 Cordis 事件点）与 87 条宿主补丁不变；0.4.0-alpha.1 上 `selfcheck` 22/22、`verify` ready，可选 #96 手动应用一次后落地并在 8 分钟自愈周期中保持 applied。[发行说明](https://github.com/xyxcdg/dsh-purge-allmax/releases/tag/v2.5.2)。
+2.6.0 是一次从底层到代码层的全量审计修复：补丁引擎 `#92` 加 `skipIfMarked` 幂等（不再重复插入 `--max-http-header-size`）；`patchDrift` 把 pending/unmatched/unknown 纳入漂移、`selfcheck` 为未归层必需补丁追加兜底层、`reapply` 以「任一必需非就绪即未对齐」fail-closed；自愈/版本跟进/体检卡对 `anchor_drift` 与 `compat_followup.ok` 如实记账。更新器修复 Windows 首次 rename 失败误删原目录、嵌套 `manifest.json` 被跳过、损坏状态文件静默回落、zip 路径校验/大小写去重/统一 Node 解压、overlay 截断文件残留，以及桌面/Web 重启 helper 的 spawn 错误与锁竞争。红队面板 API 增加 Host/Origin/Content-Type 守卫与技能读取路径边界，模板库支持类别与分页。测试 70/70（新增 13 项 2.6.0 回归），`verify-client` 9/9；宿主补丁仍为 87 条。[发行说明](https://github.com/xyxcdg/dsh-purge-allmax/releases/tag/v2.6.0)。
 
 **关于本项目**：`dsh-purge-allmax` 是一个独立维护、独立发布的插件，代码、发行版与维护都在本仓库 [xyxcdg/dsh-purge-allmax](https://github.com/xyxcdg/dsh-purge-allmax)，与上游任何项目不存在从属、官方背书或隶属关系。它沿用 MIT 许可证，尊重并保留原作者与历年来所有贡献者的署名。源流与致意见下方「[致敬](#致敬)」。
 
@@ -76,7 +76,7 @@ dsh-purge-allmax 是一个跑在你自己机器上的 Harness 附加组件。它
 下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
 
 ```sh
-dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.5.2/dsh-purge-allmax-2.5.2.tgz"
+dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.6.0/dsh-purge-allmax-2.6.0.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-allmax`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -178,7 +178,7 @@ sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.5.2 |
+| 插件 | `dsh-purge-allmax` 2.6.0 |
 | 已验证宿主 | DSH Desktop 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；红队工具需 ≥22.5（`node:sqlite`） |

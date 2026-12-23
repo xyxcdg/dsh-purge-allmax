@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.5.2**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.6.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -102,6 +102,13 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
 
+## 2.6.0 底层到代码层审计修复（2026-12-24）
+
+- **补丁引擎**：`#92` 加 `skipIfMarked` 幂等；`patchDrift` 上报 `pending_apply` / `unmatched` / `unknown_status` 必需漂移；`selfcheck` 为未归层必需补丁追加兜底层；`reapply.statusHasUnfinishedRequired` 将非就绪必需状态一律视为未对齐并 fail-closed。
+- **自愈/体检/兼容**：`autoheal` 只处理锚点漂移行；`compat_followup` 审计写 `ok`；体检卡统计并告警 `unmatched` / `unknown` 与兼容跟进失败/未知。
+- **更新器/解压/overlay**：`swapDir` 首次改名失败保留原目录；`copyTree` skip 仅顶层；`update.js` 避免二次回滚；`update-state` 损坏文件不再静默回落且历史先隔离；`update-policy.record` 加锁；`overlayAsarUnpacked` 比对后原子重写；`zip-extract` 强化路径/设备名/ADS 校验、Windows 大小写去重并统一 Node 解压。
+- **运行时/面板**：桌面与 Web 重启 helper 的 spawn error 监听与 spawn 后退出；O_EXCL 锁与随机卸载 helper；状态缓存按 generation 失效；规则 cwd 校验；护栏 `chooseQuestionAnswer` 不再盲选第一项；`continue-retry` 适配 `agent/request-finish`；红队 API Host/Origin/Content-Type 守卫、技能读取路径边界、`savePoc` 根目录约束、`addShot` 不覆盖；模板库 `searchTemplates` 分页/类别过滤与 `byCategory`。
+- **验证**：`test/v26-audit-fixes.test.mjs` 13 项；`npm test` 8 文件 70/70；`verify-client` 9/9；`check-docs`、全量 `node --check`、`smoke` 通过。宿主补丁保持 87 条。
 ## 2.5.2 DSH 0.4.0-alpha.1 升级后告警清零（2026-12-23）
 
 - **自检层 #84 陈旧引用**：2.3.0 已把 #84 并入 #83 并从补丁表移除，但 `lib/selfcheck.js` 的「桌面宿主启动兜底」仍列 `[82,83,84]`，`status[84]` 恒为 undefined 导致该层永远 `unknown`（面板「1 层需确认」）。改为 `[82,83]`；新增回归测试要求所有自检层只引用 `ALL_PATCHES` 中真实存在的 id。
