@@ -10287,6 +10287,100 @@ function useText() {
     return hit && hit !== key ? hit : fallback;
   };
 }
+function HealthCardPanel() {
+  const [card, setCard] = useState(null);
+  const [text, setText] = useState("");
+  const [days, setDays] = useState(7);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const load = async (d) => {
+    setBusy(true);
+    try {
+      const r = await apiJson(`/dsh-purge/health-card?days=${d}`);
+      if (!r || r.ok === false) throw new Error(r && r.error || "\u4F53\u68C0\u5361\u8BFB\u53D6\u5931\u8D25");
+      setCard(r.card || null);
+      setText(r.text || "");
+      setDays(r.days || d);
+      setNotice("");
+    } catch (e) {
+      setNotice(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    load(7);
+  }, []);
+  const advisories = card && Array.isArray(card.advisories) ? card.advisories : [];
+  const p = card && card.patches ? card.patches : {};
+  return h(
+    "section",
+    { className: "dshpp-card", "aria-label": "\u4F53\u68C0\u5361" },
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        h("i", {
+          className: "dshpp-dot " + (card ? advisories.length ? "is-warn" : "is-ok" : "")
+        }),
+        "\u4F53\u68C0\u5361",
+        h("b", null, card ? advisories.length ? `${advisories.length} \u9879\u6CE8\u610F` : "\u672A\u89C1\u5F02\u5E38" : "\u8BFB\u53D6\u4E2D\u2026")
+      ),
+      h(
+        "select",
+        {
+          "aria-label": "\u4F53\u68C0\u7A97\u53E3",
+          value: days,
+          disabled: busy,
+          onChange: (e) => load(Number(e.target.value))
+        },
+        [1, 3, 7, 14, 30].map((v) => h("option", { key: v, value: v }, `\u6700\u8FD1 ${v} \u5929`))
+      ),
+      h(
+        Btn,
+        { tiny: true, disabled: busy, onClick: () => load(days) },
+        busy ? "\u2026" : "\u5237\u65B0"
+      ),
+      h(
+        "details",
+        { className: "dshpp-fold-inline" },
+        h("summary", null, "\u67E5\u770B\u5168\u6587"),
+        text ? h("pre", { className: "dshpp-card-text" }, text) : h("div", { className: "dshpp-muted" }, "\u8BFB\u53D6\u4E2D\u2026")
+      )
+    ),
+    card ? h(
+      "div",
+      { className: "dshpp-checks" },
+      h(
+        "div",
+        { className: "dshpp-check" },
+        h("span", { className: "dshpp-check-name" }, "\u8865\u4E01"),
+        h("span", { className: "dshpp-check-val" }, `applied ${p.applied ?? 0} / \u5171 ${p.total ?? "?"} \u00B7 pending ${p.pending ?? 0} \u00B7 drifted ${p.drifted ?? 0} \u00B7 disabled ${p.disabled ?? 0}`)
+      ),
+      h(
+        "div",
+        { className: "dshpp-check" },
+        h("span", { className: "dshpp-check-name" }, "\u62D2\u7EDD\u91CD\u8BD5"),
+        h("span", { className: "dshpp-check-val" }, `\u89E6\u53D1 ${card.refusal?.counts?.refusal_retry ?? 0} \u00B7 \u8017\u5C3D ${card.refusal?.counts?.refusal_retry_exhausted ?? 0} \u00B7 \u91CD\u8BD5\u540E\u6062\u590D ${card.refusal?.recoveredAfterRetry ?? 0}`)
+      ),
+      h(
+        "div",
+        { className: "dshpp-check" },
+        h("span", { className: "dshpp-check-name" }, "\u7EF4\u62A4\u9501"),
+        h("span", { className: "dshpp-check-val" }, card.lock?.present ? "\u5B58\u5728\uFF08\u53EF\u80FD\u963B\u65AD\u5907\u4EFD/\u56DE\u6EDA\uFF09" : "\u65E0")
+      ),
+      advisories.length ? h(
+        "div",
+        { className: "dshpp-check is-warn" },
+        h("span", { className: "dshpp-check-name" }, "\u6CE8\u610F"),
+        h("span", { className: "dshpp-check-val" }, advisories.join("\uFF1B"))
+      ) : null
+    ) : null,
+    notice ? h("span", { className: "dshpp-muted" }, notice) : null
+  );
+}
 function StatusExtras() {
   const [check, setCheck] = useState(null);
   const [boost, setBoost] = useState(null);
@@ -13213,7 +13307,7 @@ function SettingsRoot(props = {}) {
       h(
         "span",
         { className: "dshpp-native-badge" },
-        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.3.0"
+        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.4.0"
       )
     ),
     h(CompatibilityNote, { status: backendStatus }),
@@ -13369,7 +13463,7 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "\u63D2\u4EF6 ",
-      h("b", null, info?.plugin_version || "2.3.0")
+      h("b", null, info?.plugin_version || "2.4.0")
     )
   );
 }
@@ -13408,11 +13502,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "2.3.0") return null;
+  if (!backend || backend === "2.4.0") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.3.0"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
+    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.4.0"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
   );
 }
 function PurgePage() {
@@ -13462,7 +13556,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "\u6EE1\u8840 2.3.0"
+            "\u6EE1\u8840 2.4.0"
           ) : null
         )
       )
@@ -13496,6 +13590,7 @@ function PurgePage() {
         { hidden: tab !== "status", className: "dshpp-sec" },
         h(PurgifySection, { page: "status", onStatus: mergeInfo }),
         h(StatusExtras),
+        h(HealthCardPanel),
         h(CommunityMaintenance)
       ),
       h(

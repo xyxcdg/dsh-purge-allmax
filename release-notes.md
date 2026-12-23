@@ -1,3 +1,16 @@
+# 2.4.0
+
+2.4.0 收口两件事：让维护能力在无硬链接的便携盘（U 盘 FAT32/exFAT）上真正可用，并把 2.3.0 的原创观测接到面板与实际动作上。
+
+- **维护锁跨文件系统（修复真实故障）**：2.3.0 在 U 盘 apply 时，profile 快照报 `EISDIR: illegal operation on a directory, link ...maintenance.guard... -> maintenance.lock` —— 根因是互斥锁用硬链接建立 `maintenance.lock`，而 FAT32/exFAT 不支持硬链接。2.4.0 在 `linkSync` 返回 `EISDIR/ENOTSUP/ENOSYS/EINVAL/EXDEV/EPERM` 时退化为独立副本锁（`wx` 独占创建 + 内容校验），互斥语义不变；其它错误照旧抛出。U 盘上的 `backup/rollback/prune` 恢复可用。
+- **拒绝重试恢复归因**：`refusal-report` 增加 `attempt>1` 的终态归类（恢复 / 回放 / 失败）与 `retriedOutcomesTop`；只报传输形态，不换算成功率。
+- **体检卡接入面板**：新增 `GET /dsh-purge/health-card?days=N`，返回结构化 card 与纯文本；面板状态页新增「体检卡」区块（窗口可切、全文可折叠）。`readLockState(home)` 把「存在未释放维护锁」如实写进 advisories。
+- **`refusal-report` 去外部依赖**：改用 `lib/zstd-frames.js` 的 RFC 8878 帧边界解析逐帧解压，不再调用系统 `zstd` 可执行文件；Node 无 zstd API 时明确提示而不是静默返回空。
+- **验证**：新增 `test/v24-portability.test.mjs`（6 项）；`npm test` 6 个文件共 44 项全过；`check:docs`、`smoke` 通过。补丁数保持 87，未新增宿主补丁，`applied.json` 重新应用后记为 2.4.0。
+- **诚实边界**：仍不移植社区 1.8.x 的 compaction-guard / signed-sidecars / pnpm10 短路径修复；未在真实模型上对大样本做 A/B，恢复归因只代表审计事件形态。
+
+---
+
 # 2.3.0
 
 2.3.0 对齐社区 1.8.22 的宿主补丁，并把「可观测性」做成原创方向：把看得见的拒绝重试与自愈账本，变成能直接读的一页结论。

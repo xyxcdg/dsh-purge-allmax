@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.3.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.4.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,14 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.4.0 可移植性与观测收口（2026-12-23）
+
+- **维护锁跨文件系统**：`lib/maintenance-lock.js` 在 `linkSync` 报 `EISDIR/ENOTSUP/ENOSYS/EINVAL/EXDEV/EPERM` 时退化为"独立副本锁"：用 `wx` 独占创建 `maintenance.lock`，`check()/release()` 改为校验两个文件内容都等于本次 `raw` 且为普通文件，不再比对 inode。互斥语义不变；U 盘 FAT32/exFAT 上的 backup/rollback/prune 不再因 EISDIR 直接失败。其它错误（`ENOSPC/EACCES` 等）照旧抛出，不掩盖真实故障。
+- **拒绝重试恢复归因**：`lib/refusal-report.js` 只统计 `refusal_stream_outcome` 里 `attempt>1` 的终态，输出 `recoveredAfterRetry / replayAfterRetry / failedAfterRetry` 与 `retriedOutcomesTop`；只按传输形态，不推算成功率。体检卡同步展示"重试后恢复"。
+- **体检卡接入面板**：新增 `GET /dsh-purge/health-card?days=N`，复用 status 缓存的兼容/补丁/漂移摘要 + 审计 + 维护锁现场；面板状态页新增「体检卡」区块（1/3/7/14/30 天切换、全文折叠）。`lib/health-card.js` 新增 `readLockState(home)` 与 `lock` 输出，存在未释放锁时进入 advisories。
+- **`refusal-report` 去外部依赖**：`scripts/refusal-report.mjs` 复用 `lib/refusal-report.js`，会话扫描改用新增的 `lib/zstd-frames.js`（按 RFC 8878 帧头/块头切帧后逐帧解压，绕开"只解第一帧"的静默丢帧），不再要求系统安装 `zstd`。
+- **测试**：新增 `test/v24-portability.test.mjs`（6 项：无硬链接降级/旧锁回收/硬链接 inode 配对/维护锁体检/恢复归因/多帧 zstd）；`npm test` 6 个文件共 44 项。补丁数保持 87，未新增宿主补丁。
 
 ## 2.3.0 社区补丁对齐 + 原创观测（2026-12-23）
 

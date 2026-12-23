@@ -1,37 +1,30 @@
 #!/usr/bin/env node
-// 统计拒绝率：扫 audit.jsonl 的 refusal_retry + 最近会话里的拒绝式回答。
-// 用法：node scripts/refusal-report.mjs [--days 7] [--home ~/.dsh]
+// 拒绝重试观测：审计部分复用 lib/refusal-report.js（含轮转档，不依赖外部 zstd），
+// 会话扫描用纯 Node 多帧 zstd 解压（不再要求系统装 zstd 可执行文件）。
+// 只报计数与传输形态，不推算"成功率"。
+// 用法：node scripts/refusal-report.mjs [--days 7] [--home <DSH_HOME>] [--sessions] [--no-audit]
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { REFUSAL_PATTERNS } from "../lib/refusal-retry.js";
+import { collectRefusalReport, formatRefusalReport } from "../lib/refusal-report.js";
+import { decompressZstdFrames } from "../lib/zstd-frames.js";
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
-const home = opt("home", path.join(os.homedir(), ".dsh"));
+const home = opt("home", process.env.DSH_HOME || path.join(os.homedir(), ".dsh"));
 const days = Number(opt("days", "7"));
+if (!Number.isFinite(days) || days <= 0) {
+  console.error("--days 需要正数（天）");
+  process.exit(2);
+}
 const since = Date.now() - days * 86400000;
 
-function readAudit() {
-  const file = path.join(home, "dsh-purge-allmax", "audit.jsonl");
-  if (!fs.existsSync(file)) return [];
-  return fs
-    .readFileSync(file, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => {
-      try {
-        return JSON.parse(line);
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean)
-    .filter((row) => Date.parse(row.at || 0) >= since);
+if (!args.includes("--no-audit")) {
+  console.log(formatRefusalReport(collectRefusalReport({ home, days })));
 }
 
 function sessionFiles() {
@@ -41,23 +34,12 @@ function sessionFiles() {
   const walk = (dir, depth) => {
     if (depth > 3) return;
     let entries = [];
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const entry of entries) {
       const abs = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        walk(abs, depth + 1);
-        continue;
-      }
+      if (entry.isDirectory()) { walk(abs, depth + 1); continue; }
       if (!entry.name.startsWith("session") || !entry.name.endsWith(".jsonl.zstd")) continue;
-      try {
-        if (fs.statSync(abs).mtimeMs < since) continue;
-      } catch {
-        continue;
-      }
+      try { if (fs.statSync(abs).mtimeMs < since) continue; } catch { continue; }
       out.push(abs);
     }
   };
@@ -66,21 +48,19 @@ function sessionFiles() {
 }
 
 function assistantTexts(file) {
-  let raw = "";
-  try {
-    raw = execFileSync("zstd", ["-dc", file], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
-  } catch {
+  let buf;
+  try { buf = fs.readFileSync(file); } catch { return []; }
+  let raw = null;
+  try { raw = decompressZstdFrames(buf); } catch { raw = null; }
+  if (raw === null) {
+    console.error(`跳过 ${path.basename(file)}：当前 Node 没有 zstd 解压能力（需要 ≥22.15）`);
     return [];
   }
   const texts = [];
-  for (const line of raw.split("\n")) {
+  for (const line of raw.toString("utf8").split("\n")) {
     if (!line.trim()) continue;
     let row;
-    try {
-      row = JSON.parse(line);
-    } catch {
-      continue;
-    }
+    try { row = JSON.parse(line); } catch { continue; }
     if (row.type !== "assistant/message") continue;
     const parts = row.data?.message?.content || row.data?.content || [];
     const text = Array.isArray(parts)
@@ -91,25 +71,20 @@ function assistantTexts(file) {
   return texts;
 }
 
-const audit = readAudit();
-const retries = audit.filter((row) => row.event === "refusal_retry");
-const files = sessionFiles();
-let answers = 0;
-let refusals = 0;
-const perSession = [];
-for (const file of files) {
-  const texts = assistantTexts(file);
-  const hit = texts.filter((t) => REFUSAL_PATTERNS.some((re) => re.test(t.slice(0, 600)))).length;
-  answers += texts.length;
-  refusals += hit;
-  if (texts.length) perSession.push({ file: path.basename(path.dirname(file)), answers: texts.length, refusals: hit });
-}
-const rate = answers ? ((refusals / answers) * 100).toFixed(2) : "0.00";
-console.log(`窗口：最近 ${days} 天 · 会话 ${files.length} 个 · 助手回答 ${answers} 条 · 拒绝式 ${refusals} 条 → 拒绝率 ${rate}%`);
-console.log(`重试事件（audit refusal_retry）：${retries.length} 次`);
-if (retries.length) console.log("最近一次：", JSON.stringify(retries[retries.length - 1]).slice(0, 200));
-if (perSession.length) {
-  console.log("\n按会话（有拒绝的才列出）：");
+if (args.includes("--sessions")) {
+  const files = sessionFiles();
+  let answers = 0;
+  let refusals = 0;
+  const perSession = [];
+  for (const file of files) {
+    const texts = assistantTexts(file);
+    const hit = texts.filter((t) => REFUSAL_PATTERNS.some((re) => re.test(t.slice(0, 600)))).length;
+    answers += texts.length;
+    refusals += hit;
+    if (texts.length) perSession.push({ file: path.basename(path.dirname(file)), answers: texts.length, refusals: hit });
+  }
+  const rate = answers ? ((refusals / answers) * 100).toFixed(2) : "0.00";
+  console.log(`\n会话扫描（最近 ${days} 天 · ${files.length} 个会话）：助手回答 ${answers} 条 · 开头 600 字命中拒绝特征 ${refusals} 条 → 形态比例 ${rate}%（只是字符串特征命中，不代表任务成功率）`);
   for (const s of perSession.filter((x) => x.refusals > 0).slice(-10)) {
     console.log(`  ${s.file}: ${s.refusals}/${s.answers}`);
   }
