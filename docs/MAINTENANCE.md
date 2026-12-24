@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.6.0**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.6.1**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -102,6 +102,11 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
 
+## 2.6.1 Windows 密封包换包竞态修复（2026-12-24）
+
+- **根因**：`lib/windows-asar-handoff.js` 的等待退出循环在 `$alive == 0` 后先对 247MB `app.asar` 做 SHA-256 再 `Move-Item`。用户「退出→马上重开」正好落在这个约 8 秒的窗口里：移动时新 DSH 已锁定归档 → Windows 错误 32 → 写 `waiting_for_unlock` → 回到循环顶部后新 DSH 仍在跑，只睡不试，30 分钟超时 `expired`。面板「59/72 条磁盘补丁（退出重开后加载）· 换包状态：等待归档解锁」反复出现的根因。
+- **修复**：热循环只做 size + LastWriteTimeUtc 轻比较（初始 `$expectedHash` 仍在就绪前算一次）；`Move-Item` 前不再重算全量哈希。EBUSY 时 100ms×20 次紧循环重试，期间用同一进程判定：见 DSH 已回来就 `waiting_for_quit`（等下一次完整退出，而不是 `waiting_for_unlock`），无进程才 `waiting_for_unlock` 继续重试；成功路径同前（备份哈希校验、complete）。
+- **验证**：新增 `test/v261-windows-handoff.test.mjs`；`npm test` 9 文件全过；`check-docs`、`verify-client`、`node --check`、`smoke` 通过。
 ## 2.6.0 底层到代码层审计修复（2026-12-24）
 
 - **补丁引擎**：`#92` 加 `skipIfMarked` 幂等；`patchDrift` 上报 `pending_apply` / `unmatched` / `unknown_status` 必需漂移；`selfcheck` 为未归层必需补丁追加兜底层；`reapply.statusHasUnfinishedRequired` 将非就绪必需状态一律视为未对齐并 fail-closed。
