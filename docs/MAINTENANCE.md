@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.6.1**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.6.2**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,15 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.6.2 Windows 密封包换包架构重写（2026-12-24）
+
+- **推倒重来的原因**：2.6.0/2.6.1 都在修补「轮询抢空档」——助手死等用户完整退出，然后在一个极小的窗口里改名。用户「退出→几秒内重开」就会让助手全程看不见「没有进程」，归档永远不会被换走；2.6.1 把 8 秒窗口压到毫秒级仍会漏，说明这条路的结构不可靠。
+- **新架构**：持久 journal（`app.asar.purge-handoff.json`，schema 2，含 token / attempts / auto_swap / 相位）+ 事件驱动 + 空闲自驱。助手（计划任务 → 隐藏 wscript → PowerShell）读 `$DSH_HOME\storages\session_auto_resume.json` 的 `tables.running`，在**所有回合连续空闲约 20 秒**后才结束 DSH（回合中绝不杀，保留 2026-12-18 闸门）→ 立刻 `Move-Item`（只比 size+mtime，热路径不再算 247MB 哈希）→ 校验备份 SHA-256 → 用清理了 `ELECTRON_RUN_AS_NODE`/`DSH_BASE` 的环境变量 `Start-Process` 自动重新打开 DSH。
+- **相位**：`starting → preparing → awaiting_idle → stopping → swapping → relaunching → complete`（或 `already_unsealed / failed / expired / helper_stopped`）。`auto_swap:true` 表示自动模式；熔断或旧记录时 `auto_swap:false` 退回 `waiting_for_quit` 手动模式。
+- **熔断**：`lib/sealed-swap.js` 按 30 分钟窗口统计 attempts，达到 3 次不再自动杀 DSH（避免无限重启循环），改排手动模式；旧 schema 1 助手读到新 token 自行退出，由 2.6.2 助手接管。
+- **兼容**：保留 `readWindowsAsarHandoff` / `scheduleWindowsAsarHandoff` / `WINDOWS_ASAR_HANDOFF_PS1` 导出与旧相位读取；macOS 仍是手动换包。
+- **验证**：新增 `test/v262-sealed-swap.test.mjs`（状态机 / 熔断 / 旧 journal 兼容 / 无进程直换 / 忙回合超时不动归档 / 空闲后自动结束+换包+真拉起）；`npm test` 全过，`check-docs`、`verify-client`、`node --check`、`smoke` 通过。
 
 ## 2.6.1 Windows 密封包换包竞态修复（2026-12-24）
 

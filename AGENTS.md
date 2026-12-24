@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**2.6.1** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
+> 当前版本：**2.6.2** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -137,7 +137,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.6.1 |
+| 插件 | `dsh-purge-allmax` 2.6.2 |
 | 已验证宿主 | DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |
@@ -187,8 +187,8 @@ PowerShell 5.1 读取 UTF-8 JSON/文档应使用 `Get-Content -Raw -Encoding UTF
 
 ## 14. Windows 换包与设置接口（1.6.13）
 
-- issue #10 / PR #11：Windows 密封宿主的「应用」只写磁盘补丁并启动等待助手，**不定时退出 host、不杀 Electron、不自动重开**。提醒用户从系统托盘完整退出，确认换包完成后手动打开。不要把关闭窗口当成退出，也不要自行执行旧版重启脚本。
-- `/dsh-purge/status` 的 `asar_handoff.phase`：`starting` 只是启动请求；`ready` / `waiting_for_quit` 才证明助手运行过；`complete` 才表示保留原归档并完成换包。`failed` / `expired` / `helper_stopped` 要读取 `resources/app.asar.purge-handoff.json` 及同名 `.log` 排查，不把 `.rename-pending` 当成功。状态与日志只包含换包诊断，不要上传用户配置。
+- issue #10 / PR #11 + 2.6.2 架构重写：Windows 密封宿主的「应用」写入磁盘补丁后启动 2.6.2 换包助手（持久 journal + 事件驱动 + 空闲自驱）。助手读 `$DSH_HOME\storages\session_auto_resume.json` 的 `tables.running`，在所有回合连续空闲约 20 秒后结束 DSH、保留原归档（`app.asar.purge-<token>.bak`）、校验备份哈希并用清理过的环境变量自动重新打开 DSH —— 不再要求用户手动退出再手动打开。回合进行中绝不杀进程。30 分钟内失败 3 次即熔断，退回「等待用户完整退出」的手动模式。不要把关闭窗口当成退出；也不要绕过助手自行杀进程或改归档。
+- `/dsh-purge/status` 的 `asar_handoff.phase`：`starting` 只是启动请求；`preparing`/`awaiting_idle`/`stopping`/`swapping`/`relaunching` 是 2.6.2 自动换包过程（`auto_swap:true`）；`complete` 才表示保留原归档并已重新打开 DSH；`waiting_for_quit` 表示熔断/手动模式在等完整退出。`failed` / `expired` / `helper_stopped` 要读取 `resources/app.asar.purge-handoff.json` 及同名 `.log` 排查，不把 `.rename-pending` 当成功。状态与日志只包含换包诊断，不要上传用户配置。
 - 归档备份为 `app.asar.purge-<token>.bak`，独立于 profile 快照；不覆盖已有备份。等待期间归档被官方更新替换会停止，必须重新应用新宿主。离线修复/恢复见维护文档。
 - 助手启动异常时还要看 `.json.broker.log`、`.json.launch.log` 和 `.json.launch.log.error`。Windows Electron 的 detached PowerShell 可静默退出；不能改回直接 detached spawn，也不能把 broker 退出码 0 当作助手已就绪。设置 `PURGE_ELECTRON_EXEC` 后运行 `node --test test/windows-electron-handoff.test.mjs` 验证真实 Electron 的父进程退出后交接。
 - issue #9：原生存在 `describe` / `replace` 的宿主不能注入 legacy `register`，否则特性探测型插件会读错存储。升级会逆向移除 #42 的精确旧模板，保留两处设置通知；未知改版停止并诊断，不能整份覆盖 settings 源码或迁移/清空用户 settings 文档。缺少现代 API 的老宿主保留原兼容接口。

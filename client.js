@@ -9353,6 +9353,7 @@ var zh = {
   "restart.now": "\u73B0\u5728\u91CD\u542F",
   "restart.notNow": "\u7A0D\u540E",
   "restart.asarSwap": "\u8865\u4E01\u5DF2\u5199\u5165\u78C1\u76D8\u3002\u6B63\u5728\u7ED3\u675F\u684C\u9762\u8FDB\u7A0B\u5E76\u632A\u5F00 app.asar\uFF0C\u5B8C\u6210\u540E\u4F1A\u81EA\u52A8\u91CD\u65B0\u6253\u5F00\uFF1B\u82E5\u4ECD\u65E0\u6548\uFF0C\u8BF7\u5148\u5B8C\u5168\u9000\u51FA Harness\uFF08\u6258\u76D8\u4E5F\u5173\uFF09\uFF0C\u518D\u70B9\u4E00\u6B21\u5E94\u7528\u3002",
+  "restart.autoSwap": "\u8865\u4E01\u5DF2\u5199\u5165\u78C1\u76D8\u3002\u56DE\u5408\u7A7A\u95F2\u7EA6 20 \u79D2\u540E\u4F1A\u81EA\u52A8\u7ED3\u675F DSH\u3001\u632A\u5F00 app.asar \u5E76\u91CD\u65B0\u6253\u5F00\uFF0C\u65E0\u9700\u624B\u52A8\u9000\u51FA\u3002",
   "surface.web": "Web",
   "surface.desktop": "\u684C\u9762\u7AEF",
   "surface.gui": "GUI",
@@ -9730,6 +9731,7 @@ var en = {
   "restart.now": "Restart now",
   "restart.notNow": "Later",
   "restart.asarSwap": "Patches are on disk. Quitting the desktop app and moving app.asar aside; it will reopen when done. If behavior is unchanged, fully quit Harness (including tray) and Apply again.",
+  "restart.autoSwap": "Patches are on disk. It will stop DSH, move app.asar aside and reopen automatically after about 20 seconds of no running turn. No manual quit needed.",
   "surface.web": "Web",
   "surface.desktop": "Desktop",
   "surface.gui": "GUI",
@@ -11810,6 +11812,12 @@ function PurgifySection({ page = "status", onStatus } = {}) {
               loadAll();
               return;
             }
+            if (d.auto_swap === true) {
+              setNotice({ kind: "ok", text: d.note || tr("restart.autoSwap") });
+              setAskRestart(false);
+              loadAll();
+              return;
+            }
             setNotice({ kind: "ok", text: tr("ok.done") });
             loadAll();
             if (d.restarting || d.needs_full_quit) {
@@ -13378,7 +13386,7 @@ function SettingsRoot(props = {}) {
       h(
         "span",
         { className: "dshpp-native-badge" },
-        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.6.1"
+        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.6.2"
       )
     ),
     h(CompatibilityNote, { status: backendStatus }),
@@ -13534,7 +13542,7 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "\u63D2\u4EF6 ",
-      h("b", null, info?.plugin_version || "2.6.1")
+      h("b", null, info?.plugin_version || "2.6.2")
     )
   );
 }
@@ -13542,7 +13550,7 @@ function LayoutNotice({ info }) {
   if (!info || !info.asar_still_sealed && !info.host_layout) return null;
   const sealed = info.asar_still_sealed === true;
   const note = info.host_layout?.note || "\u76EE\u6807\u78C1\u76D8\u4ECD\u6709 app.asar\uFF1B\u5F53\u524D\u8FDB\u7A0B\u52A0\u8F7D\u6765\u6E90\u5C1A\u672A\u786E\u8BA4\u3002";
-  const handoff = info.asar_handoff ? ` \u6362\u5305\u72B6\u6001\uFF1A${{ not_scheduled: "\u5C1A\u672A\u5E94\u7528\uFF1A\u70B9\u300C\u5E94\u7528\u300D\u540E\u624D\u4F1A\u5B89\u6392\u6362\u5305", archive_reappeared: "\u5F52\u6863\u518D\u6B21\u51FA\u73B0\uFF0C\u65E7\u6362\u5305\u8BB0\u5F55\u4E0D\u4EE3\u8868\u5F53\u524D\u5DF2\u5B8C\u6210", backup_missing: "\u539F\u5F52\u6863\u5907\u4EFD\u7F3A\u5931\uFF0C\u8BF7\u68C0\u67E5\u8BCA\u65AD", unknown_target: "\u76EE\u6807\u5B9E\u4F8B\u672A\u786E\u5B9A", unreadable: "\u6362\u5305\u8BB0\u5F55\u4E0D\u53EF\u8BFB\uFF0C\u8BF7\u68C0\u67E5\u8BCA\u65AD", starting: "\u52A9\u624B\u542F\u52A8\u4E2D\uFF08\u5C1A\u672A\u786E\u8BA4\u5C31\u7EEA\uFF09", ready: "\u52A9\u624B\u5DF2\u5C31\u7EEA", waiting_for_quit: "\u7B49\u5F85\u5B8C\u6574\u9000\u51FA\uFF08macOS \u2318Q / Windows \u7CFB\u7EDF\u6258\u76D8\uFF09", waiting_for_unlock: "\u7B49\u5F85\u5F52\u6863\u89E3\u9501", moving: "\u6B63\u5728\u4FDD\u7559\u539F\u5F52\u6863", complete: "\u6362\u5305\u5B8C\u6210\uFF0C\u8BF7\u624B\u52A8\u6253\u5F00 DSH", already_unsealed: "\u5F52\u6863\u5DF2\u79FB\u8D70\uFF0C\u8BF7\u624B\u52A8\u6253\u5F00 DSH", failed: "\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u8BCA\u65AD\u5E76\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C", expired: "\u7B49\u5F85\u8D85\u65F6\uFF0C\u8BF7\u91CD\u65B0\u5E94\u7528\u6216\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C", helper_stopped: "\u52A9\u624B\u610F\u5916\u7ED3\u675F\uFF0C\u8BF7\u91CD\u65B0\u5E94\u7528\u6216\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C" }[info.asar_handoff.phase] || info.asar_handoff.phase}\u3002` : "";
+  const handoff = info.asar_handoff ? ` \u6362\u5305\u72B6\u6001\uFF1A${{ preparing: "\u6B63\u5728\u51C6\u5907\u6362\u5305", awaiting_idle: "\u7B49\u5F85\u7A7A\u95F2\u540E\u81EA\u52A8\u6362\u5305\uFF08\u7EA6 20 \u79D2\uFF0C\u65E0\u9700\u624B\u52A8\u9000\u51FA\uFF09", stopping: "\u6B63\u5728\u7ED3\u675F DSH \u4EE5\u5B8C\u6210\u6362\u5305", swapping: "\u6B63\u5728\u4FDD\u7559\u539F\u5F52\u6863", relaunching: "\u6B63\u5728\u91CD\u65B0\u6253\u5F00 DSH", swapped: "\u5F52\u6863\u5DF2\u4FDD\u7559\uFF0C\u6B63\u5728\u91CD\u65B0\u6253\u5F00 DSH", not_scheduled: "\u5C1A\u672A\u5E94\u7528\uFF1A\u70B9\u300C\u5E94\u7528\u300D\u540E\u624D\u4F1A\u5B89\u6392\u6362\u5305", archive_reappeared: "\u5F52\u6863\u518D\u6B21\u51FA\u73B0\uFF0C\u65E7\u6362\u5305\u8BB0\u5F55\u4E0D\u4EE3\u8868\u5F53\u524D\u5DF2\u5B8C\u6210", backup_missing: "\u539F\u5F52\u6863\u5907\u4EFD\u7F3A\u5931\uFF0C\u8BF7\u68C0\u67E5\u8BCA\u65AD", unknown_target: "\u76EE\u6807\u5B9E\u4F8B\u672A\u786E\u5B9A", unreadable: "\u6362\u5305\u8BB0\u5F55\u4E0D\u53EF\u8BFB\uFF0C\u8BF7\u68C0\u67E5\u8BCA\u65AD", starting: "\u52A9\u624B\u542F\u52A8\u4E2D\uFF08\u5C1A\u672A\u786E\u8BA4\u5C31\u7EEA\uFF09", ready: "\u52A9\u624B\u5DF2\u5C31\u7EEA", waiting_for_quit: "\u7B49\u5F85\u5B8C\u6574\u9000\u51FA\uFF08macOS \u2318Q / Windows \u7CFB\u7EDF\u6258\u76D8\uFF09", waiting_for_unlock: "\u7B49\u5F85\u5F52\u6863\u89E3\u9501", moving: "\u6B63\u5728\u4FDD\u7559\u539F\u5F52\u6863", complete: "\u6362\u5305\u5B8C\u6210\uFF0CDSH \u5DF2\u81EA\u52A8\u91CD\u65B0\u6253\u5F00", already_unsealed: "\u5F52\u6863\u5DF2\u79FB\u8D70\uFF0C\u65E0\u9700\u518D\u6362\u5305", failed: "\u5931\u8D25\uFF0C\u8BF7\u67E5\u770B\u8BCA\u65AD\u5E76\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C", expired: "\u7B49\u5F85\u8D85\u65F6\uFF0C\u8BF7\u91CD\u65B0\u5E94\u7528\u6216\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C", helper_stopped: "\u52A9\u624B\u610F\u5916\u7ED3\u675F\uFF0C\u8BF7\u91CD\u65B0\u5E94\u7528\u6216\u6309\u6062\u590D\u6587\u6863\u64CD\u4F5C" }[info.asar_handoff.phase] || info.asar_handoff.phase}\u3002` : "";
   const failure = info.asar_handoff?.error;
   const detail = info.asar_handoff?.detail ? ` \u8BE6\u60C5\uFF1A${info.asar_handoff.detail}${failure?.win32_code != null ? `\uFF08Windows \u9519\u8BEF ${failure.win32_code}\uFF09` : ""}` : "";
   const confirmed = info.host_layout?.state === "unpacked_entry" && info.host_layout?.process?.matches_target === true && info.host_layout?.disk?.archive_exists === false;
@@ -13573,11 +13581,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "2.6.1") return null;
+  if (!backend || backend === "2.6.2") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.6.1"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
+    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.6.2"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
   );
 }
 function PurgePage() {
@@ -13598,6 +13606,12 @@ function PurgePage() {
     const phase = info?.asar_handoff?.phase;
     if (![
       "starting",
+      "preparing",
+      "awaiting_idle",
+      "stopping",
+      "swapping",
+      "relaunching",
+      "swapped",
       "ready",
       "waiting_for_quit",
       "waiting_for_unlock",
@@ -13627,7 +13641,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "\u6EE1\u8840 2.6.1"
+            "\u6EE1\u8840 2.6.2"
           ) : null
         )
       )

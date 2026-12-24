@@ -8,9 +8,9 @@ A self-hosted add-on for DeepSeek Harness (known in the community as a 破甲 / 
 
 [![Release](https://img.shields.io/github/v/release/xyxcdg/dsh-purge-allmax?label=release)](https://github.com/xyxcdg/dsh-purge-allmax/releases)
 
-Current version 2.6.1 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
+Current version 2.6.2 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
 
-2.6.1 fixes the Windows sealed-archive handoff race: the wait-for-quit loop no longer re-hashes the 247 MB archive before the move (cutting the ~8 s race window to milliseconds), and EBUSY now checks whether DSH was reopened (back to waiting for a full quit / short retry) instead of getting stuck on waiting_for_unlock until the 30-minute expiry.
+2.6.2 rewrites the Windows sealed-archive handoff: a persistent journal plus an event-driven, idle-gated helper that waits for all turns to finish (~20 s), stops DSH, moves app.asar aside, verifies the backup and relaunches DSH automatically — no manual quit-then-reopen dance. It never kills a running turn and opens a circuit breaker (manual mode) after three failures in 30 minutes. Host patches stay at 87.
 
 **Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this independent distribution is not an official upstream release.
 
@@ -53,7 +53,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.6.1/dsh-purge-allmax-2.6.1.tgz"
+dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.6.2/dsh-purge-allmax-2.6.2.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -80,7 +80,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 ## Compatibility
 
-Plugin `dsh-purge-allmax` 2.6.1 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-allmax` 2.6.2 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 

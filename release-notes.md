@@ -1,3 +1,7 @@
+# 2.6.2
+
+2.6.2 推倒重写 Windows 密封包换包架构。旧方案（2.6.0/2.6.1）是「轮询抢空档」：助手死等用户完整退出，再在极小窗口改名 —— 用户退出后几秒内重开就会漏窗，归档永远换不走。本版改为**持久 journal（schema 2）+ 事件驱动 + 空闲自驱**：助手读 `$DSH_HOME\storages\session_auto_resume.json` 的回合台账，在所有回合连续空闲约 20 秒后结束 DSH（回合中绝不杀，保留 2026-12-18 闸门）→ 立刻 `Move-Item`（热路径只比 size+mtime，不再算 247MB 哈希）→ 校验备份 SHA-256 → 用清理了 `ELECTRON_RUN_AS_NODE`/`DSH_BASE` 的环境变量自动重新打开 DSH，不再需要手动退出再手动打开。新增 attempts 熔断（30 分钟内失败 3 次退回手动模式）、旧 schema 1 助手自动被接管、面板新增 `preparing/awaiting_idle/stopping/swapping/relaunching` 相位文案与轮询。宿主补丁仍为 87 条。
+---
 # 2.6.1
 
 2.6.1 修 Windows 密封包换包助手的「退出→重开」竞态：等待退出的循环在 `$alive == 0` 后不再先对 247MB `app.asar` 做全量 SHA-256（把约 8 秒的竞态窗口压到毫秒级），并改为 `Move-Item` 前用 size+LastWriteTimeUtc 轻比较；EBUSY 时短重试（100ms×20）并检查 DSH 是否已被重新打开——若已重开写 `waiting_for_quit` 回到等待，不再卡在 `waiting_for_unlock` 直到 30 分钟 `expired`。宿主补丁仍为 87 条。
