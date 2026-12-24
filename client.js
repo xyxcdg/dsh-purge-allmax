@@ -13386,7 +13386,7 @@ function SettingsRoot(props = {}) {
       h(
         "span",
         { className: "dshpp-native-badge" },
-        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.6.2"
+        (true ? "\u6EE1\u8840 " : "\u72EC\u7ACB\u754C\u9762 ") + "2.6.3"
       )
     ),
     h(CompatibilityNote, { status: backendStatus }),
@@ -13542,7 +13542,7 @@ function StatusStrip({ info }) {
       "span",
       { className: "dshpp-strip-item" },
       "\u63D2\u4EF6 ",
-      h("b", null, info?.plugin_version || "2.6.2")
+      h("b", null, info?.plugin_version || "2.6.3")
     )
   );
 }
@@ -13565,12 +13565,8 @@ function LayoutNotice({ info }) {
       detail
     );
   }
-  return h(
-    "details",
-    { className: "dshpp-layout-details" },
-    h("summary", null, "\u2713 \u5DF2\u4ECE\u89E3\u5305\u76EE\u5F55\u542F\u52A8\uFF08\u6362\u5305\u5B8C\u6210\uFF09"),
-    h("p", { className: "dshpp-note" }, note, diskNote, handoff, detail)
-  );
+  // 2.6.3：换包已完成且确认从解包目录启动后不再显示任何提示。
+  return null;
 }
 function VersionNotice({ info }) {
   if (info && info.ok === false) {
@@ -13581,11 +13577,11 @@ function VersionNotice({ info }) {
     );
   }
   const backend = info?.plugin_version;
-  if (!backend || backend === "2.6.2") return null;
+  if (!backend || backend === "2.6.3") return null;
   return h(
     "p",
     { className: "dshpp-warn", role: "status" },
-    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.6.2"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
+    `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.6.3"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
   );
 }
 function PurgePage() {
@@ -13641,7 +13637,7 @@ function PurgePage() {
           true ? h(
             "span",
             { className: "dshpp-page-ver" },
-            "\u6EE1\u8840 2.6.2"
+            "\u6EE1\u8840 2.6.3"
           ) : null
         )
       )

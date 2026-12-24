@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.6.2**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.6.3**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,12 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.6.3 去掉换包完成后的多余提示（2026-12-24）
+
+- **改了什么**：面板 `LayoutNotice` 在「已确认从解包目录启动且 `app.asar` 已不在磁盘」的正常路径上不再渲染那条折叠提示（原文：✓ 已从解包目录启动（换包完成） / 当前服务启动入口指向解包目录；入口位置不能证明之后写入的内容已重新加载。 / 换包状态：换包完成，DSH 已自动重新打开。 / 详情：Archive preserved; DSH relaunched automatically.），直接 `return null`。
+- **没改什么**：`asar_still_sealed=true`、未确认从解包目录启动、换包进行中（`preparing/awaiting_idle/stopping/swapping/relaunching` 等）、`failed/expired/helper_stopped` 等异常或等待状态的提示全部保留；后端 `/dsh-purge/status` 的 `host_layout` / `asar_handoff` 字段不变，仍可用于诊断与 CLI `host-status`。
+- **验证**：`client.js` `node --check`、`scripts/verify-client.mjs` 9/9、`npm test`、`check-docs`、`smoke` 通过。
 
 ## 2.6.2 Windows 密封包换包架构重写（2026-12-24）
 

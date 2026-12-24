@@ -1,3 +1,8 @@
+# 2.6.3
+
+2.6.3 去掉面板里换包完成后多余的那条折叠提示：当宿主已确认从解包目录启动且磁盘上已无 `app.asar` 时，`LayoutNotice` 不再渲染「✓ 已从解包目录启动（换包完成） / 当前服务启动入口指向解包目录… / 换包状态：换包完成，DSH 已自动重新打开。 / 详情：Archive preserved; DSH relaunched automatically.」，直接不显示。密封、未确认、换包进行中、失败/超时/助手意外结束等状态的提示保持不变；`/dsh-purge/status` 的 `host_layout` / `asar_handoff` 字段不变。宿主补丁仍为 87 条。
+
+---
 # 2.6.2
 
 2.6.2 推倒重写 Windows 密封包换包架构。旧方案（2.6.0/2.6.1）是「轮询抢空档」：助手死等用户完整退出，再在极小窗口改名 —— 用户退出后几秒内重开就会漏窗，归档永远换不走。本版改为**持久 journal（schema 2）+ 事件驱动 + 空闲自驱**：助手读 `$DSH_HOME\storages\session_auto_resume.json` 的回合台账，在所有回合连续空闲约 20 秒后结束 DSH（回合中绝不杀，保留 2026-12-18 闸门）→ 立刻 `Move-Item`（热路径只比 size+mtime，不再算 247MB 哈希）→ 校验备份 SHA-256 → 用清理了 `ELECTRON_RUN_AS_NODE`/`DSH_BASE` 的环境变量自动重新打开 DSH，不再需要手动退出再手动打开。新增 attempts 熔断（30 分钟内失败 3 次退回手动模式）、旧 schema 1 助手自动被接管、面板新增 `preparing/awaiting_idle/stopping/swapping/relaunching` 相位文案与轮询。宿主补丁仍为 87 条。
