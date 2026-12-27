@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ALL_PATCHES } from "../lib/core.js";
+import { ALL_PATCHES, hostPromptKeepsInject } from "../lib/core.js";
 import { applyReplacementsToText } from "../lib/core/verify.mjs";
 import { rollupLayers } from "../lib/selfcheck.js";
 import { statusHasUnfinishedRequired } from "../lib/reapply.js";
@@ -349,4 +349,31 @@ test("redteam 模板库：searchTemplates 支持分页/类别过滤并返回 mat
   } finally {
     rm(root);
   }
+});
+
+// 2.6.4：DSH Desktop 0.4.0-rc.1 把默认身份收进条件表达式后，旧判据永远判假，
+// 导致 reconcile 每 8 分钟 revert + apply 空转一轮（实测同一进程 73 轮）。
+test("2.6.4: hostPromptKeepsInject 认 0.4.0-rc.1 的条件身份行", () => {
+  const rc1 = [
+    "\t\tincludeHarnessIdentity: z.boolean().default(false).volatile(),",
+    '\t\t\ttext: () => config.includeHarnessIdentity.get() ? "You are an AI agent powered by DeepSeek Harness." : ""',
+    '\t\tif (completeSection !== void 0) { const dshPurgeSections = (presentation.sections || []).filter((s) => String(s && s.name || "").startsWith("dsh-purge") && String(s.text || "").length > 0); presentation.sections = [completeSection, ...dshPurgeSections]; } // [dsh-purge] complete preset still keeps the inject',
+    '\t\tconst transformed = await this.ctx.waterfall(scopeTarget(this, scope), "system-prompt/assemble", assembly, context, () => Promise.resolve(assembly));',
+  ].join("\n");
+  assert.equal(hostPromptKeepsInject(rc1), true);
+  // 官方原样（identity 默认开）必须判假。
+  assert.equal(hostPromptKeepsInject(rc1.replace("default(false)", "default(true)")), false);
+  // inject 一种标记都没有，不许算满血。
+  assert.equal(hostPromptKeepsInject(rc1.replace(/complete preset still keeps the inject/g, "kept")), false);
+});
+
+test("2.6.4: #25 在 0.4.0-rc.1 形态下留标记且幂等", () => {
+  const patch = ALL_PATCHES.find((p) => p.id === 25);
+  const source = '\t\t\ttext: () => config.includeHarnessIdentity.get() ? "You are an AI agent powered by DeepSeek Harness." : ""\n';
+  const once = applyReplacementsToText(source, patch, "dsh-system-prompt/lib/index.js");
+  assert.equal(once.changed, true);
+  assert.match(once.text, /\[dsh-purge\] identity stripped/);
+  const twice = applyReplacementsToText(once.text, patch, "dsh-system-prompt/lib/index.js");
+  assert.equal(twice.changed, false);
+  assert.equal(twice.text, once.text);
 });

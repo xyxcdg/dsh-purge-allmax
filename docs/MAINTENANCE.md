@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.6.3**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.6.4**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,13 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.6.4 自愈对账器 8 分钟空转修复（2026-12-27）
+
+- **症状**：DSH Desktop 0.4.0-rc.1 下同一进程 04:22–13:58 自动 `revert → apply` 73 轮，每轮约 8 分钟，其中约 50 秒宿主未打补丁；面板仍显示全绿。
+- **根因**：rc.1 把默认身份那句改成条件表达式，句子还在文件里、默认已关；`hostPromptKeepsInject()` 的兜底判据仍按「句子还在 = 没洗过」判假，`patchesMatchInstallStrict()` 每轮判假 → `reconcileTick` 调 `reapplyInstalled()`。
+- **改动**：`lib/host-clean.js` 改判据（identity 关 + inject 在；旧宿主退回旧字面量；identity 开判假）；`lib/desktop.js` 内嵌 VBS 同口径；`lib/patches/new-tools.mjs` #25 增加 rc.1 条件身份行锚点；`test/v26-audit-fixes.test.mjs` 加 2 条回归。
+- **验证**：`node --test test/v26-audit-fixes.test.mjs` 15/15、`npm test`、`check-docs`、`smoke` 通过。
 
 ## 2.6.3 去掉换包完成后的多余提示（2026-12-24）
 

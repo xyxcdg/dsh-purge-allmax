@@ -1,3 +1,15 @@
+# 2.6.4
+
+2.6.4 修「自愈对账器每 8 分钟空转一轮」。DSH Desktop 0.4.0-rc.1 把默认身份那句收进了条件表达式（`text: () => config.includeHarnessIdentity.get() ? "You are an AI agent powered by DeepSeek Harness." : ""`），句子还留在文件里、默认值却已经是关的；旧判据 `hostPromptKeepsInject` 仍拿那句字面量当「没洗过」的证据，于是 `patchesMatchInstallStrict()` 每轮判假，触发 `revertAll → applyPatches`，实测同一进程 04:22–13:58 空转了 73 轮（每轮约 50 秒宿主处于未打补丁状态）。本次：
+
+- `lib/host-clean.js`：判据改为「identity 关（`default(false)` / `?? false` / 旧标记）+ inject 仍在（认 5 种实际落盘标记）」；旧宿主（无 `includeHarnessIdentity` 开关）退回旧字面量判据；identity 为开（`default(true)` / `?? true`）直接判假。
+- `lib/desktop.js` 内嵌 VBS 的 `hostClean()` 同步改为同一口径。
+- `lib/patches/new-tools.mjs`：补丁 #25 增加 0.4.0-rc.1 的条件身份行锚点（替换结果不含原 pattern，幂等）。
+- 回归：`test/v26-audit-fixes.test.mjs` 新增 2 条（rc.1 形态判真、identity 开判假、inject 缺标记判假；#25 留标记且重复应用不再改）。
+
+宿主补丁仍为 87 条；补丁集、面板、换包架构未改。
+
+---
 # 2.6.3
 
 2.6.3 去掉面板里换包完成后多余的那条折叠提示：当宿主已确认从解包目录启动且磁盘上已无 `app.asar` 时，`LayoutNotice` 不再渲染「✓ 已从解包目录启动（换包完成） / 当前服务启动入口指向解包目录… / 换包状态：换包完成，DSH 已自动重新打开。 / 详情：Archive preserved; DSH relaunched automatically.」，直接不显示。密封、未确认、换包进行中、失败/超时/助手意外结束等状态的提示保持不变；`/dsh-purge/status` 的 `host_layout` / `asar_handoff` 字段不变。宿主补丁仍为 87 条。
