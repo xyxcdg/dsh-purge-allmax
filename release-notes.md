@@ -1,3 +1,12 @@
+# 2.6.5
+
+2.6.5 修「面板常驻 1 条待应用 / 补丁 59/72」。补丁 #96（`INSPECTOR_FRAME_BUDGET_RECORD_OVERHEAD_CLIENT`）的目标 `dsh-experimental-inspector/lib/client.js` 命中 `isWatchedClientBundle`，启动 settle 的 `preserveClientBundles:true` 把整类 client.js 跳过；唯一会写这些文件的 `core.patchWatchedClientBundlesSync` 自 1.0.0 起没有任何调用点，于是该补丁每轮都显示 pending。本次：
+
+- `lib/index.js`：`apply()` 在 `installWebServer` 之前调用 `core.patchWatchedClientBundlesSync()`（页面尚未加载，避开 client-hmr 404）；密封 asar 或 `autoApplyOnStart:false` 时不写；独立 try，写前留 `.dshpurge.bak`。
+- `test/boot-client-bundle.test.mjs`：覆盖写入、保留备份、幂等重跑（2 条），并纳入 `npm test` / `test:linux` / `test:next-host`。
+- 回归：11 个测试套件 90/90 通过；`scripts/check-docs.mjs` 通过；宿主补丁仍为 87 条（59 applied / 2 disabled / 15 na / 11 skipped，pending 0）。
+
+---
 # 2.6.4
 
 2.6.4 修「自愈对账器每 8 分钟空转一轮」。DSH Desktop 0.4.0-rc.1 把默认身份那句收进了条件表达式（`text: () => config.includeHarnessIdentity.get() ? "You are an AI agent powered by DeepSeek Harness." : ""`），句子还留在文件里、默认值却已经是关的；旧判据 `hostPromptKeepsInject` 仍拿那句字面量当「没洗过」的证据，于是 `patchesMatchInstallStrict()` 每轮判假，触发 `revertAll → applyPatches`，实测同一进程 04:22–13:58 空转了 73 轮（每轮约 50 秒宿主处于未打补丁状态）。本次：

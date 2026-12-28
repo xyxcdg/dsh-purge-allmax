@@ -1,6 +1,6 @@
 # 维护、迁移与恢复
 
-当前版本 **2.6.4**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
+当前版本 **2.6.5**。包名 `dsh-purge-allmax`，来源仅本仓库正式 GitHub Releases；保留内部 Cordis ID `dsh-purge`、HTTP `/dsh-purge/*` 及用户数据目录。主安装步骤与镜像故障决策树统一见 [安装指南](INSTALLATION.md)；[AGENTS.md](../AGENTS.md) 是 Agent 操作说明。
 
 ## 兼容与操作边界
 
@@ -101,6 +101,13 @@ profile 不存在/有多个且未明确选择时停止。Web/Headless 只用当�
 ## 1.6.75 安装布局、镜像与市场
 
 1.6.75 经维护者知悉 Windows 实机限制后批准发布。修复范围、真实运行证据及 Windows Defender 阻断见 [#130/#132/#137 验收记录](update-layout-130-132-137.md)。不能以组件测试或 pnpm 版本查询通过替代 Windows 完整安装、迁移、回滚通过。不要自动重启、清缓存或修改防护。
+
+## 2.6.5 启动时写入被跳过的客户端补丁（2026-12-28）
+
+- **症状**：桌面端面板长期显示「还有 1 条待应用」、补丁 59/72、自愈待自检；点「应用」后仍回到 1 条 pending。
+- **根因**：补丁 #96 的目标 `dsh-experimental-inspector/lib/client.js` 命中 `isWatchedClientBundle`；启动 settle 的 `preserveClientBundles:true` 把整类 client bundle 跳过，而唯一写入口 `core.patchWatchedClientBundlesSync` 没有调用点。
+- **改动**：`lib/index.js` 的 `apply()` 在 `installWebServer` 之前调用 `core.patchWatchedClientBundlesSync()`（密封 asar 或 `autoApplyOnStart:false` 时跳过；独立 try，写前留 `.dshpurge.bak`）。新增 `test/boot-client-bundle.test.mjs`（写入、备份、幂等），并纳入 `test` / `test:linux` / `test:next-host`。
+- **验证**：11 个测试套件 90/90、`node scripts/check-docs.mjs`、`node scripts/verify-client.mjs` 通过；现场写入后 marker 存在、`.dshpurge.bak` 存在，补丁计数 59 applied / 2 disabled / 15 na / 11 skipped，pending 0。
 
 ## 2.6.4 自愈对账器 8 分钟空转修复（2026-12-27）
 

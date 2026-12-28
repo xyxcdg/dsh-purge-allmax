@@ -8,9 +8,9 @@ A self-hosted add-on for DeepSeek Harness (known in the community as a 破甲 / 
 
 [![Release](https://img.shields.io/github/v/release/xyxcdg/dsh-purge-allmax?label=release)](https://github.com/xyxcdg/dsh-purge-allmax/releases)
 
-Current version 2.6.4 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
+Current version 2.6.5 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
 
-2.6.4 fixes the reconcile loop that rewrote the host every 8 minutes. DSH Desktop 0.4.0-rc.1 moved the default identity sentence into a conditional expression, so the old check kept reporting "not applied" and triggered revert + apply again and again (73 rounds measured). The check now keys on "identity off + inject kept", with the embedded VBS and patch #25 anchor updated to match. Host patches stay at 87.
+2.6.5 fixes the permanent "1 patch pending" panel state. Patch #96 targets `dsh-experimental-inspector/lib/client.js`, which the boot settle skipped as a client bundle (`preserveClientBundles`), and the only writer for those files, `patchWatchedClientBundlesSync`, had no caller. The boot path now applies it once before the web server is installed (skipped for a sealed asar and when auto-apply is off), so the panel reaches zero pending. Host patches stay at 87.
 
 **Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this independent distribution is not an official upstream release.
 
@@ -53,7 +53,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.6.4/dsh-purge-allmax-2.6.4.tgz"
+dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.6.5/dsh-purge-allmax-2.6.5.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -80,7 +80,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 ## Compatibility
 
-Plugin `dsh-purge-allmax` 2.6.4 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-allmax` 2.6.5 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 
