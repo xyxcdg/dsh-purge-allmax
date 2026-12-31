@@ -9,9 +9,9 @@
 [![Release](https://img.shields.io/github/v/release/xyxcdg/dsh-purge-allmax?label=release)](https://github.com/xyxcdg/dsh-purge-allmax/releases)
 [![Checks](https://github.com/xyxcdg/dsh-purge-allmax/actions/workflows/community.yml/badge.svg)](https://github.com/xyxcdg/dsh-purge-allmax/actions/workflows/community.yml)
 
-当前版本 **2.7.1** · 适配 **DSH Desktop 0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过） · [English](docs/README.en.md)
+当前版本 **2.8.0** · 适配 **DSH Desktop 0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过） · [English](docs/README.en.md)
 
-2.7.1 修 `capabilities` 读不到版本跟进报告（compat-report.json 实际在 `$DSH_HOME/dsh-purge/`），新增 `purge-community compat-followup [--run]` 手动重跑逐条回归；实机 DSH 0.4.1-alpha.1：checked 87/87、必需漂移 0、pass_rate 1，自动转 qualified。宿主补丁仍为 87 条。[发行说明](https://github.com/xyxcdg/dsh-purge-allmax/releases/tag/v2.7.1)。
+2.8.0 自检层纳入**能力晶格摘要**：`selfcheck` 文本在分层清单之后多一行「能力晶格：on/17（off / degraded / unknown）」，非 on 项列出 id 与状态；`selfcheck --json` 新增 `capability` 字段（17 项计数 + items + attention），只读展示、不改 state/退出码。宿主补丁仍为 87 条。[发行说明](https://github.com/xyxcdg/dsh-purge-allmax/releases/tag/v2.8.0)。
 
 **关于本项目**：`dsh-purge-allmax` 是一个独立维护、独立发布的插件，代码、发行版与维护都在本仓库 [xyxcdg/dsh-purge-allmax](https://github.com/xyxcdg/dsh-purge-allmax)，与上游任何项目不存在从属、官方背书或隶属关系。它沿用 MIT 许可证，尊重并保留原作者与历年来所有贡献者的署名。源流与致意见下方「[致敬](#致敬)」。
 
@@ -76,7 +76,7 @@ dsh-purge-allmax 是一个跑在你自己机器上的 Harness 附加组件。它
 下面命令适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**，在 macOS/Linux 终端或 Windows PowerShell 中运行。桌面版用户优先用上面的界面；不要为了安装插件再用 `npx` 下载另一套宿主。
 
 ```sh
-dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.7.1/dsh-purge-allmax-2.7.1.tgz"
+dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.8.0/dsh-purge-allmax-2.8.0.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；自定义数据目录需要沿用该实例的 `DSH_HOME`。命令使用本次发行的固定版本 URL；不是 `npm install -g`，也不是安装裸 npm 包名。本项目通过 GitHub 发行，**不要替换成 `add dsh-purge` 或 `add dsh-purge-allmax`**。官方 CLI 的安装不会额外运行我们安装器的 Release SHA256 比对及迁移快照；需要这些功能时选方式三。[官方 CLI 安装说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/user/develop/basic/publish.zh.md)
@@ -157,7 +157,7 @@ sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 
 | 命令 | 作用 |
 | --- | --- |
-| `purge-community selfcheck [--json]` | 逐层状态与证据；不适用项单独标注 |
+| `purge-community selfcheck [--json]` | 逐层状态与证据；不适用项单独标注；2.8.0 起附能力晶格摘要（JSON 含 `capability`） |
 | `purge-community status` | 宿主路径与计数 |
 | `purge-community host-status` | 只读查看安装布局与当前入口（不换包、不重启） |
 | `purge-community diagnose` | 锚点漂移诊断，给出文件、行号与候选落点 |
@@ -181,7 +181,7 @@ sh "$PURGE_INSTALL_DIR/install.sh" --dry-run
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.7.1 |
+| 插件 | `dsh-purge-allmax` 2.8.0 |
 | 已验证宿主 | DSH Desktop 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / 0.2.1-rc.2 / 0.2.1-rc.3 / 0.2.1-rc.5 |
 | 其它宿主 | 允许安装，自检会标「未验证」；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；红队工具需 ≥22.5（`node:sqlite`） |

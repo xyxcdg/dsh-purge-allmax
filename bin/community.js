@@ -374,7 +374,7 @@ if (LEGACY[op]) {
     else result = { enabled: readBoost(), hint: "purge-community boost on|off" };
   } else if (op === "selfcheck" || op === "check-bypass") {
     // The extracted installer runs migrate before runtime dependencies are installed.
-    const { selfCheck } = await import("../lib/selfcheck.js");
+    const { selfCheck, formatSelfcheckCapabilityLine } = await import("../lib/selfcheck.js");
     // 从 CLI 直接跑（node bin/community.js）时 argv 指向插件自身，currentHost() 认不出宿主；
     // selfCheck 允许传空 aiBase 走自己的解析，这里把 DSH_HOME 一起传下去，避免用默认值再猜一次。
     const report = await selfCheck(aiBase || "", process.env.DSH_HOME || findDshHome(), { profile: process.env.PURGE_PROFILE_DIR });
@@ -396,6 +396,8 @@ if (LEGACY[op]) {
           || (layer.pending && layer.pending.length ? `待应用 #${layer.pending.join("/#")}` : "");
         lines.push(`  ${mark} ${layer.title}  ${layer.applied}/${layer.required ?? layer.total}${tail ? "  " + tail : ""}`);
       }
+      const capLine = formatSelfcheckCapabilityLine(report.capability);
+      if (capLine) lines.push("", `  ${capLine}`);
       const pendingCount = (report.summary && report.summary.pending && report.summary.pending.patches) || 0;
       lines.push(
         "",
@@ -411,7 +413,7 @@ if (LEGACY[op]) {
         console.log(lines.join("\n"));
         process.exit(report.state === "broken" ? 1 : 0);
       }
-      result = { ok: report.ok, text: lines.join("\n"), summary: report.summary };
+      result = { ok: report.ok, text: lines.join("\n"), summary: report.summary, capability: report.capability };
     }
   } else if (op === "host-status") {
     const { hostLayoutEvidence } = await import("../lib/host-layout.js");

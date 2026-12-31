@@ -24,3 +24,14 @@
 - **账本**：`compat-followup-lattice`、`patches-0.4.1` → done（round 2）。
 - **NEXT**：`refusal-patterns-2026`(7)、`runtime-guard-llm`(6)、`refusal-ab-baseline`(5)、`adapters-capability-scan`(4)。
 
+
+## Round 3 · v2.8.0 · 2026-12-31 · selfcheck 纳入能力晶格摘要
+
+- **SENSE**：backlog 中 `refusal-patterns-2026` / `refusal-ab-baseline` / `runtime-guard-llm` 属行为变更（需真机 A/B 或涉及模型层拦截），本轮跳过；选同分 (score 4) 的只读可观测项 `selfcheck-capability-layer`（impact 3 / effort 2）。selfcheck 原只有分层证据，看不到 17 项能力开关态。
+- **RANK**：`selfcheck-capability-layer` (4)。
+- **SHIP**：`lib/selfcheck.js` 新增 `capability` 字段与 `formatSelfcheckCapabilityLine`；`bin/community.js` 文本/JSON 输出附带；新增 `test/v28-selfcheck-capability.test.mjs` 并入 npm 三套 test 脚本。
+- **VERIFY**：v28 2/2；全量 13 套 98/98；check:docs 通过；实机 selfcheck --text 出现「能力晶格：17/17 on（off 0 / degraded 0 / unknown 0）」，state=ok；--json capability total 17/on 17/items 17/attention 0。
+- **SYNC**：commit + push + tag v2.8.0；desktop/headless 副本覆盖并核对；U 盘 sync-usb；刷新 compat-report（版本变更后 plugin_version 必须重跑）。
+- **账本**：`selfcheck-capability-layer` → done（round 3）。
+- **NEXT**：`health-card-lattice`(4)、`adapters-capability-scan`(4)、`usb-autosync-guard`(4)、`snapshot-timeline`(4)。
+

@@ -1,5 +1,17 @@
-# 2.7.1
+# 2.8.0
 
+2.8.0：自检层纳入能力晶格摘要（进化账本 `selfcheck-capability-layer` 结项）。
+
+- `lib/selfcheck.js`：`selfCheck()` 返回对象新增 `capability` 字段——`total/on/off/degraded/unknown` 计数 + `items`（17 项 id/layer/status）+ `attention`（非 on 项含 detail）；采集异常时降级为 `{ error }` 而不抛。新增导出 `formatSelfcheckCapabilityLine(capability)` 生成文本摘要行。**只读展示，不参与 ok/state/退出码判定**（off/degraded 不把自检拉红）。
+- `bin/community.js`：`selfcheck`（文本/默认输出）在分层清单后追加空行 + `能力晶格：17/17 on（off 0 / degraded 0 / unknown 0）`；非 on 项追加「需关注 id(status)」「未知 id」；非 `--text` 的 JSON 结果附带 `capability`。`--json` 直出完整报告（已含 `capability`）。
+- `test/v28-selfcheck-capability.test.mjs`（新增，2 条）：隔离 home 下 `selfCheck` 的 capability 17 项、计数合计与 attention 长度自洽；摘要行格式、需关注/未知项、空值与异常降级。已加入 `npm test` / `test:linux` / `test:next-host`。
+
+实机（DSH 0.4.1-alpha.1）：`selfcheck --text` 末尾输出「能力晶格：17/17 on（off 0 / degraded 0 / unknown 0）」，`state=ok`；`selfcheck --json` 的 `capability` = total 17 / on 17 / items 17 / attention 0。
+
+宿主补丁仍为 87 条；无行为变更。
+
+---
+# 2.7.1
 2.7.1 修 2.7.0 自进化层的两处真缺口，并把 DSH 0.4.1-alpha.1 的逐条回归做实：
 
 - `lib/capability-map.js`：`compat-report.json` 路径改读 `$DSH_HOME/dsh-purge/compat-report.json`（`compat-followup.reportPath()` 的真实位置，旧的 `dsh-purge-allmax/` 仅作回退）——此前 compat-followup 能力恒为 unknown；promotable 报告改显示「逐条回归通过 / promotable=true」，不再沿用报告落盘时的旧 `level=unverified`。
