@@ -1,5 +1,20 @@
-# 2.9.0
+# 2.10.0
 
+2.10.0：新增**证据驱动待办适配器**——进化账本不再只靠手写种子，自检/体检/漂移/能力晶格的异常会自动排队（进化账本 `adapters-capability-scan` 结项）。
+
+- 新模块 `lib/evidence-adapter.js`：
+  - `evidenceToSuggestions(evidence)` 纯函数：能力晶格 `degraded` → `cap-degraded-<id>`（impact 4 / effort 2）；必需补丁漂移/缺失/链式 → `host-drift-<hostVersion>`（同宿主合并一条，impact 5 / effort 3）；自检 `broken` 层 → `selfcheck-broken-<kind>-<hash6>`（impact 4 / effort 2；`pending` 与 `ok` 不生成）；宿主未 qualified → `compat-<hostVersion>`（impact 3 / effort 2）；可选 `verify` 输入里 `fail` 项 → `verify-<id>`。
+  - `scanEvidenceToBacklog(home, evidence, { dryRun, now })`：合并进 `evolution/backlog.json`。新增 → `created`；已存在 open → 只刷新 `lastSeenAt`/`occurrences`；已 done/resolved 且异常重现 → 重新打开（`reopenCount+1`）；来源 `evidence-scan` 的 open 项在异常消失后自动 `status=resolved`（`resolved` 计数）；手工种子无 `source` 字段，永不被自动收口；`dryRun` 不写盘且 `path=null`。
+  - `formatScanResult(result)` 文本摘要。
+- `bin/community.js`：`evolve scan [--dry-run] [--text]` 现场采集 compat/drift/selfcheck/能力晶格并执行扫描；`usage` 同步。
+- `test/v210-evidence-adapter.test.mjs`（新增 3 条）：证据翻译（4 类异常、pending/on 不生成、id 稳定）；合并全周期（新增 4 → 幂等 existing → 人工结项后重开 1 → 异常消失 resolved 4 且种子仍 open）；dry-run 不落盘。已加入 `npm test` / `test:linux` / `test:next-host`。
+
+实机（DSH 0.4.1-alpha.1）：`evolve scan --dry-run` 建议 0 条（当前无异常：17/17 on、必需漂移 0、qualified）；隔离 home 实跑可见 `compat-0.4.1-alpha.1` 自动入账（见 ROUNDS Round 5）。
+
+宿主补丁仍为 87 条；无行为变更（只在显式 `evolve scan` 时写账本，且不改补丁/提示词/配置）。
+
+---
+# 2.9.0
 2.9.0：体检卡汇总能力晶格计数与趋势，并落地能力快照时间序列（进化账本 `health-card-lattice` 结项；`snapshot-timeline` 的核心落盘/对比同步提供）。
 
 - `lib/capability-map.js`：新增能力快照时间序列 API——`CAPABILITY_SNAPSHOT_FILE`（`snapshots.jsonl`）、`capabilitySnapshotsPath`、`capabilitySnapshot(map)`、`readCapabilitySnapshots(home)`（坏行/坏文件跳过不抛）、`diffCapabilitySnapshots(prev, cur)`（changed + deltas）、`appendCapabilitySnapshot(home, map)`（幂等：状态与上一条完全一致返回 `appended:false, reason:"unchanged"`；无 home 返回 `no_home`）、`capabilityTrendFromHistory(home, map)`。快照落在 `$DSH_HOME/dsh-purge-allmax/evolution/snapshots.jsonl`。

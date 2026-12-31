@@ -75,8 +75,29 @@ if (LEGACY[op]) {
       const r = evo.completeBacklogItem(home, argument2, round);
       if (!r) throw Error("账本里没有 " + argument2);
       result = r;
+    } else if (sub === "scan") {
+      // 2.10.0 证据驱动待办：selfcheck/verify/漂移/能力晶格/兼容性异常 → 自动排队；异常消失 → 自动 resolved。
+      const ad = await import("../lib/evidence-adapter.js");
+      const { selfCheck } = await import("../lib/selfcheck.js");
+      const { summarizePatchMap } = await import("../lib/health-card.js");
+      const target = diagnosticHost();
+      const compat = effectiveCompatibility(compatibility(target), home);
+      const drift = target
+        ? await patchDrift(target, undefined, { surface: hostSurface(target), dshHome: home })
+        : { drifted: [], optionalDrift: [], missing: [], chained: [], checked: 0 };
+      let check = null;
+      try { check = await selfCheck(target || "", home, { profile: process.env.PURGE_PROFILE_DIR }); } catch { check = null; }
+      let capMap = null;
+      try {
+        const capMod = await import("../lib/capability-map.js");
+        const statuses = target ? await patchStatus(target, undefined, { surface: hostSurface(target), dshHome: home }) : {};
+        capMap = capMod.buildCapabilityMap(capMod.collectCapabilityEvidence({ home, patches: summarizePatchMap(statuses), platform: process.platform, hostVersion: compat.host_version }));
+      } catch { capMap = null; }
+      const scan = ad.scanEvidenceToBacklog(home, { hostVersion: compat.host_version, compat, drift, selfcheck: check, capabilityMap: capMap }, { dryRun: rawArgs.includes("--dry-run") });
+      if (rawArgs.includes("--text")) textOut = ad.formatScanResult(scan);
+      else result = scan;
     } else {
-      throw Error("用法：purge-community evolve [status|next|seed|done <id> [round]]");
+      throw Error("用法：purge-community evolve [status|next|seed|done <id> [round]|scan [--dry-run]]");
     }
   } else if (op === "compat-followup") {
     // 2.7.1 版本自动跟进手动入口：无 --run 只看现状；--run 对当前宿主重跑逐条回归并写 compat-report.json。
@@ -460,7 +481,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] | evolve [status|next|seed|done <id> [round]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));

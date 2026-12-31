@@ -46,3 +46,14 @@
 - **账本**：`health-card-lattice` → done（round 4）。
 - **NEXT**：`adapters-capability-scan`(4)、`usb-autosync-guard`(4)、`snapshot-timeline`(4，部分已随本轮落地)、`rounds-doc-gen`(3)。
 
+
+## Round 5 · v2.10.0 · 2026-12-31 · 证据驱动待办适配器（evolve scan）
+
+- **SENSE**：账本待办一直靠手写种子（`adapters-capability-scan`，score 4）。有 selfcheck/broken、漂移、能力降级、未 qualified 这些现场证据，却没有自动排队通道；用户要求「也要有新东西」——补一个真正的新子系统而不是只加汇总。
+- **RANK**：`adapters-capability-scan` (4)。
+- **SHIP**：新增 `lib/evidence-adapter.js`（证据→待办翻译 + 合并/幂等/重开/自动收口/dry-run）；CLI 新增 `evolve scan [--dry-run] [--text]`；新增 `test/v210-evidence-adapter.test.mjs`。
+- **VERIFY**：v210 3/3；全量 15 套 104/104；check:docs 通过；实机 `evolve scan --dry-run` 建议 0 条（当前健康）；隔离 home 实跑自动入账 `compat-0.4.1-alpha.1`。
+- **SYNC**：commit + push + tag v2.10.0；desktop/headless 副本覆盖并核对；U 盘 sync-usb；重跑 compat-followup --run 刷新 plugin_version。
+- **账本**：`adapters-capability-scan` → done（round 5）。
+- **NEXT**：`usb-autosync-guard`(4)、`snapshot-timeline`(4，核心已随 2.9.0 落地)、`rounds-doc-gen`(3)、`panel-capability-tab`(2)。
+
