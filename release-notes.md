@@ -1,3 +1,21 @@
+# 2.15.0
+
+2.15.0：**运行时护栏扩到 9 个事件点**（进化账本 `runtime-guard-llm` 结项）——补上工具结果闸门与模型层观察点。
+
+- `lib/runtime-guard.js`：
+  - `RUNTIME_EVENTS` 6 → 9：新增 `tools/post-execute`、`tools/result`、`llm/stream`（顺序：fs×3 → tools/pre-execute → tools/post-execute → tools/result → llm/stream → user-questions → approval）。
+  - `tools/post-execute`：先跑下游；下游若返回 `{ kind: "block", ... }`，改写为 `{ kind: "accept" }`（保住工具真实结果，不被纠错反馈覆盖）；下游的 `accept`（含内容替换/附加上下文）原样保留；下游抛错计数后原样抛出；`runtimeToolPostAllow=false` 时交还下游。
+  - `tools/result`：纯观察（emit），统计 `toolResultSeen` 与 `toolResultErrors`（`result.isError`），不修改结果、不抛错。
+  - `llm/stream`：无侵入观察——调用下游并把同一个可迭代流原样返回（不缓冲、不改写、不重放）；同步抛错计数 `llmErrors` 后原样抛出；`runtimeLlmObserve=false` 时交还下游。模型层的拒绝重试仍由显式开关 `refusal-retry` 负责，本层不改流语义。
+  - 新计数：`toolPostSeen` / `toolPostOverride` / `toolResultSeen` / `toolResultErrors` / `llmSeen` / `llmErrors`；`formatRuntimeGuard` 增加「扩展（2.15.0）」计数行。
+- `lib/tuning.js`：新增默认 `runtimeToolPostAllow: true`、`runtimeLlmObserve: true`。
+- `bin/community.js`：`runtime-guard` 新增子开关 `toolpost on|off`、`llm on|off`（status 输出含两新标志）；usage 同步。
+- `lib/capability-map.js`：runtime-guard 描述与默认 requested 改为 9 事件，详情串补 `toolPostOverride` / `llmSeen`。
+- `test/v25-runtime-guard.test.mjs`：挂载计数断言 6 → 9；新增 `test/v215-runtime-guard-events.test.mjs` 6 条（9 事件挂载与落盘、post-execute block→accept/accept 保留/抛错、开关关闭交还下游、tools/result 计数、llm/stream 同一流对象原样返回+同步抛错+关闭不计数、状态文本）。已并入 `npm test` / `test:linux` / `test:next-host`。
+
+宿主补丁仍为 87 条；不改提示词注入、权限配置或宿主源码。
+
+---
 # 2.14.0
 
 2.14.0：**拒绝检测器扩样（2026 批）**（进化账本 `refusal-patterns-2026` 结项）——补上中英混合推脱、长文尾部软拒绝、编号替代方案三类漏判，并首次给检测器配上带反例的回归语料。

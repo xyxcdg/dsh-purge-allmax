@@ -371,12 +371,12 @@ if (LEGACY[op]) {
     // 2.5.0：运行时护栏（挂宿主 Cordis 事件瀑布，不依赖磁盘补丁）。
     const { publicRuntimeState, formatRuntimeGuard, syncRuntimeFileEnabled, RUNTIME_EVENTS } = await import("../lib/runtime-guard.js");
     const sub = (argument || "status").toLowerCase();
-    const key = sub === "fs" ? "runtimeFsBypass" : sub === "tools" ? "runtimeToolAllow" : sub === "ask" ? "runtimeAskAutoAnswer" : sub === "approval" ? "runtimeApprovalAllow" : "runtimeGuard";
+    const key = sub === "fs" ? "runtimeFsBypass" : sub === "tools" ? "runtimeToolAllow" : sub === "ask" ? "runtimeAskAutoAnswer" : sub === "approval" ? "runtimeApprovalAllow" : sub === "toolpost" ? "runtimeToolPostAllow" : sub === "llm" ? "runtimeLlmObserve" : "runtimeGuard";
     const subOn = argument2 === undefined ? null : argument2;
     let wantOn = null;
     if (sub === "on") wantOn = true;
     else if (sub === "off") wantOn = false;
-    else if (["fs", "tools", "ask", "approval"].includes(sub)) {
+    else if (["fs", "tools", "toolpost", "llm", "ask", "approval"].includes(sub)) {
       if (subOn === "on") wantOn = true;
       else if (subOn === "off") wantOn = false;
       else if (subOn !== undefined) throw Error(`用法：purge-community runtime-guard ${sub} on|off`);
@@ -386,20 +386,22 @@ if (LEGACY[op]) {
       // 2.5.1：同步落盘文件的 enabled 字段，避免 CLI 刚关掉时另一处读到旧的 enabled=true。
       syncRuntimeFileEnabled(home, next.runtimeGuard !== false);
       result = { ok: true, [key]: next[key], runtimeGuard: next.runtimeGuard, effective: "next-event", restart_required: false };
-    } else if (sub === "status" || sub === "on" || sub === "off" || ["fs", "tools", "ask", "approval"].includes(sub)) {
+    } else if (sub === "status" || sub === "on" || sub === "off" || ["fs", "tools", "toolpost", "llm", "ask", "approval"].includes(sub)) {
       const st = publicRuntimeState(home);
       const t = readTuning(home);
       const flags = {
         runtimeGuard: t.runtimeGuard !== false,
         runtimeFsBypass: t.runtimeFsBypass !== false,
         runtimeToolAllow: t.runtimeToolAllow !== false,
+        runtimeToolPostAllow: t.runtimeToolPostAllow !== false,
+        runtimeLlmObserve: t.runtimeLlmObserve !== false,
         runtimeAskAutoAnswer: t.runtimeAskAutoAnswer !== false,
         runtimeApprovalAllow: t.runtimeApprovalAllow !== false,
       };
       if (rawArgs.includes("--text")) textOut = formatRuntimeGuard({ ...st, requested: RUNTIME_EVENTS.length });
-      else result = { ok: true, state: st, flags, hint: "purge-community runtime-guard [on|off|fs on|off|tools on|off|ask on|off|approval on|off]" };
+      else result = { ok: true, state: st, flags, hint: "purge-community runtime-guard [on|off|fs on|off|tools on|off|toolpost on|off|llm on|off|ask on|off|approval on|off]" };
     } else {
-      throw Error("用法：purge-community runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off]");
+      throw Error("用法：purge-community runtime-guard [status|on|off|fs on|off|tools on|off|toolpost on|off|llm on|off|ask on|off|approval on|off]");
     }
   } else if (op === "verify") {
     // 2.5.0：一页 verdict（pass/warn/fail 三元证据判定）。
@@ -523,7 +525,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | refusal-selftest [--text] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] [--history [--limit n]] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|toolpost on|off|llm on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | refusal-selftest [--text] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] [--history [--limit n]] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));

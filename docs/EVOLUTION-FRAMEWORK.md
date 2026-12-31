@@ -1,6 +1,6 @@
 # dsh-purge-allmax 进化框架（v3 架构纲要）
 
-> 生效版本：2.14.0 · 状态：已落地第一块地基（能力晶格 + 进化账本 + 轮次记录 + 同步轨道）；2.8.0 selfcheck 附晶格摘要；2.9.0 体检卡附晶格计数/趋势 + 能力快照时间序列（snapshots.jsonl）；2.10.0 证据驱动待办适配器（evolve scan）；2.11.0 ROUNDS 文档由账本自动生成（evolve rounds）；2.12.0 能力快照时间线（capabilities --history + evolve scan 自动采样）；2.13.0 U 盘自动续传守护（scripts/usb-autosync.ps1）
+> 生效版本：2.15.0 · 状态：已落地第一块地基（能力晶格 + 进化账本 + 轮次记录 + 同步轨道）；2.8.0 selfcheck 附晶格摘要；2.9.0 体检卡附晶格计数/趋势 + 能力快照时间序列（snapshots.jsonl）；2.10.0 证据驱动待办适配器（evolve scan）；2.11.0 ROUNDS 文档由账本自动生成（evolve rounds）；2.12.0 能力快照时间线（capabilities --history + evolve scan 自动采样）；2.13.0 U 盘自动续传守护（scripts/usb-autosync.ps1）；2.14.0 拒绝检测器扩样 + refusal-selftest 语料；2.15.0 运行时护栏扩到 9 事件（tools/post-execute · tools/result · llm/stream）
 > 适用者：后续每一轮改造这个插件的 agent / 维护者。
 
 ## 0. 一句话
@@ -20,7 +20,7 @@ v2.7.0 起新增 L7 自进化层，只做三件事：**登记能力、排队进�
 | 层 | 名称 | 承载模块 | 职责 |
 | --- | --- | --- | --- |
 | L0 | 宿主补丁引擎 | `lib/core.js` · `lib/patches/*` | 87 条锚点补丁写进 DSH 源码 |
-| L1 | 运行时护栏 | `lib/runtime-guard.js` | 直挂 6 个 Cordis 事件瀑布（fs 意图 / tools / 提问 / 审批） |
+| L1 | 运行时护栏 | `lib/runtime-guard.js` | 直挂 9 个 Cordis 事件（fs 意图 / tools 前·后·结果 / llm/stream / 提问 / 审批） |
 | L2 | 提示注入层 | `lib/index.js` · `lib/identity.js` · `lib/boost.js` | prompt-inject / boost / identity / capability protocol |
 | L3 | 模型输出修复层 | `lib/refusal-retry.js` · `lib/continue-retry.js` | 拒绝重试 / 中断续跑 |
 | L4 | 自愈与兼容层 | `lib/autoheal.js` · `lib/compat-followup.js` · `reconcile` | 启动 settle + 周期 reconcile + 版本跟进 |

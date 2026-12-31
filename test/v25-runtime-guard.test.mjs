@@ -37,21 +37,21 @@ function fakeCtx() {
   };
 }
 
-test("运行时护栏：挂载全部 6 个宿主事件并落盘状态", () => {
+test("运行时护栏：挂载全部 9 个宿主事件并落盘状态（2.15.0 扩到 9）", () => {
   const home = tempHome("attach");
   const ctx = fakeCtx();
   const guard = installRuntimeGuard(ctx, { home });
   try {
-    assert.equal(RUNTIME_EVENTS.length, 6);
+    assert.equal(RUNTIME_EVENTS.length, 9);
     for (const event of RUNTIME_EVENTS) assert.ok(ctx.listeners.has(event), `缺少事件 ${event}`);
     const snap = guard.snapshot();
-    assert.equal(snap.attached, 6);
-    assert.equal(snap.requested, 6);
+    assert.equal(snap.attached, 9);
+    assert.equal(snap.requested, 9);
     assert.equal(snap.enabled, true);
     const file = path.join(home, "dsh-purge-allmax", RUNTIME_GUARD_FILE);
     assert.ok(fs.existsSync(file));
     const disk = JSON.parse(fs.readFileSync(file, "utf8"));
-    assert.equal(disk.attached, 6);
+    assert.equal(disk.attached, 9);
   } finally {
     guard.dispose();
   }
@@ -193,7 +193,7 @@ test("运行时护栏：live 状态优先于落盘文件，无记录时标明 so
   try {
     const live = publicRuntimeState(home);
     assert.equal(live.source, "live");
-    assert.equal(live.attached, 6);
+    assert.equal(live.attached, 9);
     assert.equal(liveRuntimeState().source, "live");
     assert.ok(formatRuntimeGuard(live).includes("运行时护栏"));
   } finally {
@@ -201,7 +201,7 @@ test("运行时护栏：live 状态优先于落盘文件，无记录时标明 so
   }
   const fromFile = publicRuntimeState(home);
   assert.equal(fromFile.source, "file");
-  assert.equal(fromFile.attached, 6);
+  assert.equal(fromFile.attached, 9);
 });
 
 test("verify：三元证据判定（ready / degraded / broken）与退出语义", () => {

@@ -8,9 +8,9 @@ A self-hosted add-on for DeepSeek Harness (known in the community as a 破甲 / 
 
 [![Release](https://img.shields.io/github/v/release/xyxcdg/dsh-purge-allmax?label=release)](https://github.com/xyxcdg/dsh-purge-allmax/releases)
 
-Current version 2.14.0 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
+Current version 2.15.0 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
 
-2.14.0 expands the **refusal detector (2026 batch)**: `lib/refusal-retry.js` grows from 83 to 103 rules and catches three previously missed forms — mixed Chinese/English evasions, long-form answers that end with a soft refusal, and numbered "safer alternatives" offers (`isNumberedAlternativeRefusal` plus a last-400-chars tail rule in `looksLikeRefusal`). Adds `lib/refusal-corpus.js` (38 labelled samples) and `purge-community refusal-selftest [--text]` (exit 1 on failure). On the same corpus the previous detector missed 10/25 positives; the new one misses 0/25 while all 13 negatives stay clean. Host patches stay at 87.
+2.15.0 extends the **runtime guard to 9 event points**: adds `tools/post-execute` (a downstream `block` decision is rewritten to `accept`, preserving the real tool result), `tools/result` (counts results and errors, never mutates), and `llm/stream` (non-intrusive observation: returns the same stream untouched, no buffering or rewriting). New tuning flags `runtimeToolPostAllow` / `runtimeLlmObserve`; CLI `runtime-guard toolpost on|off` and `llm on|off`; new counters `toolPostSeen/toolPostOverride/toolResultSeen/toolResultErrors/llmSeen/llmErrors`. Host patches stay at 87.
 
 **Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this independent distribution is not an official upstream release.
 
@@ -53,7 +53,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.14.0/dsh-purge-allmax-2.14.0.tgz"
+dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.15.0/dsh-purge-allmax-2.15.0.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -80,7 +80,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 ## Compatibility
 
-Plugin `dsh-purge-allmax` 2.14.0 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-allmax` 2.15.0 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 

@@ -101,3 +101,14 @@
 - **账本**：`refusal-patterns-2026` → done（round 9）。
 - **NEXT**：`runtime-guard-llm`(6)、`refusal-ab-baseline`(5)、`panel-capability-tab`(2)。
 
+
+## Round 10 · v2.15.0 · 2026-12-31 · 运行时护栏扩到 9 个事件点（tools/post-execute · tools/result · llm/stream）
+
+- **SENSE**：`runtime-guard-llm`（score 6）：护栏只覆盖 6 个事件（fs 意图 / tools/pre-execute / 提问 / 审批），工具结果与模型层无挂载点——下游 `tools/post-execute` 的 block 决策无人改写；`tools/result` 无遥测；`llm/stream` 仅靠显式开关的 refusal-retry。
+- **RANK**：`runtime-guard-llm` (6)。
+- **SHIP**：`lib/runtime-guard.js`：`RUNTIME_EVENTS` 6 → 9（+ tools/post-execute / tools/result / llm/stream）；`tools/post-execute` 把下游 `block` 改写为 `{kind:"accept"}`（accept 原样保留、抛错计数后原样抛出）；tools/result 纯观察计数 toolResultSeen/toolResultErrors；`llm/stream` 无侵入观察（同一流对象原样返回、同步抛错计 llmErrors）；新计数 6 项 + formatRuntimeGuard 扩展行；`lib/tuning.js` 加 runtimeToolPostAllow/runtimeLlmObserve；`bin/community.js` runtime-guard toolpost/llm 子开关 + flags；capability-map 改 9 事件描述；v25 计数断言 6→9；新增 test/v215-runtime-guard-events.test.mjs 6 条并入三套 test 脚本。
+- **VERIFY**：v215 6/6；v25 10/10；全量 20 套 124/124；check:docs 通过（2.15.0）；隔离 home 实跑 CLI：status flags 含两新标志，llm off / toolpost off 正确落 tuning 并在下次 status 反映。
+- **SYNC**：commit + push + tag v2.15.0；desktop/headless 副本覆盖并核对；U 盘经 usb-autosync 同步；重跑 compat-followup --run 刷新 plugin_version。
+- **账本**：`runtime-guard-llm` → done（round 10）。
+- **NEXT**：`refusal-ab-baseline`(5)、`panel-capability-tab`(2)。
+
