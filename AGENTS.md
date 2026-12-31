@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**2.13.0** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
+> 当前版本：**2.14.0** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -70,6 +70,7 @@ selfcheck 全绿 = 可以开工
 | `purge-community evolve scan [--dry-run] [--text]` | 2.10.0 证据驱动待办：降级/漂移/broken/未 qualified → 自动排队（source=evidence-scan）；幂等、done 重现重开、异常消失 auto resolved；`--dry-run` 不写盘；2.12.0 非 dry-run 自动追加快照到 snapshots.jsonl（无变化不写） | 0 |
 | `purge-community evolve rounds [--text\|--write] [--out path]` | 2.11.0 从 `rounds.jsonl` 渲染 ROUNDS Markdown；`--write` 原子落盘（保留第一段 `## Round` 之前的头部）；默认目标 docs/evolution/ROUNDS.md | 0 |
 | `scripts/usb-autosync.ps1 [-Watch] [-Force] [-Root <path>]` | 2.13.0 U 盘自动续传守护：状态缺失/pending/版本或 commit 变化/源文件更新 → 调 sync-usb.ps1；无 U 盘 exit 3；已同步 `[UP-TO-DATE]` 不碰盘；不创建计划任务 | 0 / 3 / 2 |
+| `purge-community refusal-selftest [--text]` | 2.14.0 拒绝检测器语料回归（38 条：中英混合 / 长文拒绝 / 编号替代方案 + 反例）；有失败 exit 1 | 0 / 1 |
 | `purge-community compat-followup [--run]` | 2.7.1 版本自动跟进：报告摘要 / `--run` 重跑逐条回归 | 0 |
 | `purge-community usage` / `prune` | 备份占用 / 清理+GC | 0 |
 | `purge-community backup` / `rollback <id>` | 快照 / 回滚插件 | 0 |
@@ -145,7 +146,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.13.0 |
+| 插件 | `dsh-purge-allmax` 2.14.0 |
 | 已验证宿主 | DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |

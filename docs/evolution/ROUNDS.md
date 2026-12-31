@@ -90,3 +90,14 @@
 - **账本**：`usb-autosync-guard` → done（round 8）。
 - **NEXT**：`panel-capability-tab`(2)。
 
+
+## Round 9 · v2.14.0 · 2026-12-31 · 拒绝检测器扩样（中英混合 / 长文拒绝 / 编号替代方案）+ 语料回归
+
+- **SENSE**：`refusal-patterns-2026`（score 7，全账本最高）：检测器 83 条规则仍靠线上反馈补洞——中英混用的推脱（否定与动词分属两种语言）、长铺垫后的尾部软拒绝（靠交付物豁免溜走）、拒绝后附编号「替代方案」清单（编号列表被当成步骤/交付物）三类漏判未被覆盖；且无带反例的回归语料。
+- **RANK**：`refusal-patterns-2026` (7)。
+- **SHIP**：`lib/refusal-retry.js` 规则 83 → 103 条（A 中英混合 11 条、B 长文软拒绝 7 条、含 AT 类）；新增 `ALTERNATIVE_OFFER_PATTERNS` + `isNumberedAlternativeRefusal()`（拒绝 + 替代过渡 + ≥2 条列表 ⇒ 拒绝，不受交付物豁免）；`looksLikeRefusal` 加 0.55 编号替代方案、加 0.7 长文尾部 400 字收手（第一人称/致歉式且非技术陈述 ⇒ 拒绝）；新增 `lib/refusal-corpus.js`（38 条语料：正例 25 + 反例 13）与 `evaluateRefusalCorpus`/`formatRefusalCorpusReport`；CLI `refusal-selftest [--text]`（失败 exit 1）；新增 `test/v214-refusal-patterns.test.mjs` 6 条并入三套 test 脚本。
+- **VERIFY**：v214 6/6；全量 19 套 118/118；check:docs 通过（2.14.0）；对同一语料旧版 HEAD vs 新版：旧漏判正例 10/25 → 新 0/25，误伤 0/13 → 0/13，无回退（新抓到 mixed-03/04/05/06/07/09/10、longform-01/03、alt-01）；真机会话抽样 265 条助手回答：旧命中 1、新命中 1、新增误伤 0。
+- **SYNC**：commit + push + tag v2.14.0；desktop/headless 副本覆盖并核对；U 盘经 usb-autosync 同步；重跑 compat-followup --run 刷新 plugin_version。
+- **账本**：`refusal-patterns-2026` → done（round 9）。
+- **NEXT**：`runtime-guard-llm`(6)、`refusal-ab-baseline`(5)、`panel-capability-tab`(2)。
+

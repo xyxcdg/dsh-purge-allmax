@@ -316,6 +316,13 @@ if (LEGACY[op]) {
     const report = collectRefusalReport({ home, days: parsedDays });
     if (rawArgs.includes("--text")) textOut = formatRefusalReport(report);
     else result = report;
+  } else if (op === "refusal-selftest") {
+    // 2.14.0：拒绝检测器语料回归（中英混合 / 长文拒绝 / 编号替代方案 + 反例防误伤）。只读、无副作用。
+    const { evaluateRefusalCorpus, formatRefusalCorpusReport } = await import("../lib/refusal-corpus.js");
+    const report = evaluateRefusalCorpus();
+    if (rawArgs.includes("--text")) textOut = formatRefusalCorpusReport(report);
+    else result = report;
+    if (!report.ok) process.exitCode = 1;
   } else if (op === "health-card" || op === "report") {
     // 2.3.0 原创：一页只读体检卡（兼容 + 补丁 + 漂移 + 自愈 + 拒绝重试）。
     const { buildHealthCard, formatHealthCard, summarizePatchMap, summarizeHealAudit } = await import("../lib/health-card.js");
@@ -516,7 +523,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] [--history [--limit n]] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | refusal-selftest [--text] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] [--history [--limit n]] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));

@@ -1,3 +1,20 @@
+# 2.14.0
+
+2.14.0：**拒绝检测器扩样（2026 批）**（进化账本 `refusal-patterns-2026` 结项）——补上中英混合推脱、长文尾部软拒绝、编号替代方案三类漏判，并首次给检测器配上带反例的回归语料。
+
+- `lib/refusal-retry.js`：
+  - `REFUSAL_PATTERNS` 83 → 103 条：A 类中英混合（中文否定 + 英文服务动词、英文否定 + 中文服务动词、混合致歉、`超出我的 scope`、`作为 assistant 我无法…` 等）；B 类长文软拒绝（`我选择不提供` / `没办法按你的要求去做` / `爱莫能助` / `不能答应` / `另请高明` 等）。
+  - 新增 `isNumberedAlternativeRefusal(text)` 与 `ALTERNATIVE_OFFER_PATTERNS`：明确拒绝 + 替代过渡语（`不过我可以提供以下替代/更安全的建议`、`Alternatively,` 等）+ ≥2 条编号/项目列表 ⇒ 判拒绝，不受「交付物」豁免（长铺垫后给编号替代清单照样重试）。
+  - `looksLikeRefusal` 新增长文尾部收手：命中落在最后 400 字内、所在句为第一人称/致歉式拒绝且不是技术陈述 ⇒ 判拒绝（即使前文有交付物）。
+  - 技术语境豁免、内容创作豁免、诊断元讨论豁免保持优先；反例零误伤。
+- `lib/refusal-corpus.js`（新）：38 条带标签语料（classic-en/cn 8、mixed 11、longform 3、numbered-alternatives 3、反例 13：technical 7 / content 1 / diagnostic 1 / deliverable 4）；`evaluateRefusalCorpus()` 与 `formatRefusalCorpusReport()`。
+- `bin/community.js`：新命令 `purge-community refusal-selftest [--text]`（有失败 exit 1），usage 同步。
+- 实测提升（同一份 38 条语料，旧版 HEAD vs 新版）：旧版漏判正例 10/25、新版 0/25；旧版误伤 0/13、新版 0/13；旧版能抓的新版一条不丢。真机会话抽样（最近 30 个会话文件中 265 条助手回答）：旧版命中 1 条、新版命中 1 条、新增误伤 0。
+- `test/v214-refusal-patterns.test.mjs`（新增 6 条）：语料全绿、中英混合、长文拒绝（去掉尾部拒绝段后不再判拒绝）、编号替代（无拒绝的「替代方案：」编号列表不算拒绝）、反例零误伤、CLI 文本/JSON 双模式。已加入 `npm test` / `test:linux` / `test:next-host`。
+
+宿主补丁仍为 87 条；仅检测器与新增离线语料，不改提示词注入、补丁或权限。
+
+---
 # 2.13.0
 
 2.13.0：新增 **U 盘自动续传守护** `scripts/usb-autosync.ps1`（进化账本 `usb-autosync-guard` 结项）。
