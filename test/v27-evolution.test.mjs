@@ -78,6 +78,8 @@ test("v2.7 能力晶格：collectCapabilityEvidence 读 home 现场（含 BOM �
     "not json",
   ].join("\n") + "\n");
   fs.writeFileSync(path.join(home, ".agent-presets", "unrestricted", "preset.yml"), "name: unrestricted\n");
+  // compat-report.json 位于 $DSH_HOME/dsh-purge/（compat-followup.reportPath），不是 dsh-purge-allmax/
+  fs.writeFileSync(path.join(home, "dsh-purge", "compat-report.json"), JSON.stringify({ ok: true, host_version: "0.4.1-alpha.1", level: "unverified", checked: 87, promotable: true }));
 
   const ev = collectCapabilityEvidence({ home, patches: { total: 87, applied: 87, pending: 0 } });
   assert.equal(ev.tuning.refusalRetry, true);
@@ -90,6 +92,8 @@ test("v2.7 能力晶格：collectCapabilityEvidence 读 home 现场（含 BOM �
   assert.equal(at("runtime-guard").status, "on");
   assert.equal(at("boost").status, "off");
   assert.equal(at("preset-unrestricted").status, "on");
+  assert.equal(at("compat-followup").status, "on");
+  assert.match(at("compat-followup").detail, /promotable=true/);
   // 空 home 不抛错
   assert.doesNotThrow(() => collectCapabilityEvidence({}));
 });

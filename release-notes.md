@@ -1,3 +1,15 @@
+# 2.7.1
+
+2.7.1 修 2.7.0 自进化层的两处真缺口，并把 DSH 0.4.1-alpha.1 的逐条回归做实：
+
+- `lib/capability-map.js`：`compat-report.json` 路径改读 `$DSH_HOME/dsh-purge/compat-report.json`（`compat-followup.reportPath()` 的真实位置，旧的 `dsh-purge-allmax/` 仅作回退）——此前 compat-followup 能力恒为 unknown；promotable 报告改显示「逐条回归通过 / promotable=true」，不再沿用报告落盘时的旧 `level=unverified`。
+- `bin/community.js`：新增 `purge-community compat-followup [--run]`：无参数读最近报告 + `effectiveCompatibility` 结论；`--run` 对当前宿主调 `runFollowup(autoRepair:false)` 重跑逐条回归并落报告。
+- `test/v27-evolution.test.mjs`：证据测试补 compat-report（位于 dsh-purge/）→ 断言 compat-followup 为 on 且 detail 含 `promotable=true`。
+- 实机（DSH 0.4.1-alpha.1）：`compat-followup --run` 结果 checked 87/87、patch_total 87、drifted 0、optionalDrift 3（#76/#54/#91 可选漂移不阻塞）、chained 0、missing 0、pass_rate 1、promotable=true；`effectiveCompatibility` 自动转 qualified（auto_qualified=true）。`capabilities --text` 17/17 on。
+
+宿主补丁仍为 87 条；无行为变更。
+
+---
 # 2.7.0
 
 2.7.0 引入**自进化层（L7）**：把「持续改造」变成可观测、可排序、可验收、可回滚的流水线。

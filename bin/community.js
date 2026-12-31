@@ -74,6 +74,31 @@ if (LEGACY[op]) {
     } else {
       throw Error("用法：purge-community evolve [status|next|seed|done <id> [round]]");
     }
+  } else if (op === "compat-followup") {
+    // 2.7.1 版本自动跟进手动入口：无 --run 只看现状；--run 对当前宿主重跑逐条回归并写 compat-report.json。
+    const cf = await import("../lib/compat-followup.js");
+    const target = diagnosticHost();
+    let ran = null;
+    if (rawArgs.includes("--run")) {
+      if (!target) throw Error("未定位当前实例；请设置 DSH_BASE 或 PURGE_DSH_CLI");
+      ran = await cf.runFollowup(target, { surface: hostSurface(target), dshHome: home, autoRepair: false });
+    }
+    const report = cf.readReport(home);
+    const baseCompat = target ? compatibility(target) : null;
+    const compat = baseCompat ? effectiveCompatibility(baseCompat, home) : null;
+    result = {
+      ran: ran ? {
+        ok: ran.ok === true, host_version: ran.host_version, plugin_version: ran.plugin_version,
+        checked: ran.checked, expected: ran.expected, patch_total: ran.patch_total,
+        drifted: (ran.drifted || []).length, optionalDrift: (ran.optionalDrift || []).length,
+        chained: (ran.chained || []).length, missing: (ran.missing || []).length,
+        pass_rate: ran.pass_rate, promotable: ran.promotable === true,
+        error: ran.error || null,
+      } : null,
+      report,
+      summary: cf.followupSummary(home, compat ? compat.host_version : ""),
+      compat: compat ? { host_version: compat.host_version, level: compat.level, qualified: compat.qualified === true, auto_qualified: compat.auto_qualified === true, message: compat.message } : null,
+    };
   } else if (op === "audit") {
     const n = rawArgs.includes("--limit") ? Number(rawArgs[rawArgs.indexOf("--limit") + 1]) : 20;
     result = { ok: true, entries: readAudit({ limit: Number.isFinite(n) ? n : 20, home }) };
@@ -420,7 +445,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] | evolve [status|next|seed|done <id> [round]] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] | evolve [status|next|seed|done <id> [round]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));
