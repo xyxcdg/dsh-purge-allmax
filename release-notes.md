@@ -1,5 +1,17 @@
-# 2.10.0
+# 2.11.0
 
+2.11.0：ROUNDS 文档由进化账本自动生成（进化账本 `rounds-doc-gen` 结项）。
+
+- `lib/evolution.js`：新增 `extractRoundsPreamble(markdown)`（取第一段 `## Round` 之前的头部；无 Round 标记则整份返回）与 `renderRoundsMarkdown(rounds, { preamble })`（每条 rounds 记录 → `## Round N · vX · 日期 · 标题` + 结项/测试/提交/同步/备注 列表；空账本只出头部）。
+- `bin/community.js`：新增 `evolve rounds [--text|--write] [--out path]`：读取 `rounds.jsonl` 全量记录渲染；`--write` 原子写盘（tmp→rename；目标默认 `docs/evolution/ROUNDS.md`，可用 `--out` 指定），并保留目标文件已有头部；`--text` 直接打印 Markdown。
+- `test/v211-rounds-doc-gen.test.mjs`（新增 3 条）：渲染字段与空账本；preamble 提取；隔离 home 中 CLI `--text` 与 `--write --out`（保留头部、清掉旧 Round 段、真实 ROUNDS.md 不被测试改动）。已加入 `npm test` / `test:linux` / `test:next-host`。
+
+实机账本（5 条历史轮次）`evolve rounds --text` 正确渲染 Round 1–5；`--write --out <tmp>` 落盘后回读包含全部轮次的 `## Round …` 段与保留的头部。
+
+宿主补丁仍为 87 条；无行为变更（纯文档/账本渲染，只在显式 `--write` 时写文件）。
+
+---
+# 2.10.0
 2.10.0：新增**证据驱动待办适配器**——进化账本不再只靠手写种子，自检/体检/漂移/能力晶格的异常会自动排队（进化账本 `adapters-capability-scan` 结项）。
 
 - 新模块 `lib/evidence-adapter.js`：

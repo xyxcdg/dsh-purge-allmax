@@ -96,8 +96,29 @@ if (LEGACY[op]) {
       const scan = ad.scanEvidenceToBacklog(home, { hostVersion: compat.host_version, compat, drift, selfcheck: check, capabilityMap: capMap }, { dryRun: rawArgs.includes("--dry-run") });
       if (rawArgs.includes("--text")) textOut = ad.formatScanResult(scan);
       else result = scan;
+    } else if (sub === "rounds") {
+      // 2.11.0 rounds-doc-gen：从 rounds.jsonl 渲染 ROUNDS.md（保留现有文件第一段 Round 前的头部）。
+      const evo = await import("../lib/evolution.js");
+      const fsmod = await import("node:fs");
+      const pathmod = await import("node:path");
+      const rows = evo.readRounds(home, 0);
+      const outIdx = rawArgs.indexOf("--out");
+      const outArg = outIdx >= 0 && rawArgs[outIdx + 1] && !rawArgs[outIdx + 1].startsWith("--") ? rawArgs[outIdx + 1] : null;
+      const outFile = outArg ? pathmod.resolve(outArg) : pathmod.join(ROOT, "docs", "evolution", "ROUNDS.md");
+      let preamble = "";
+      try { preamble = evo.extractRoundsPreamble(fsmod.readFileSync(outFile, "utf8")); } catch { preamble = ""; }
+      const markdown = evo.renderRoundsMarkdown(rows, { preamble });
+      if (rawArgs.includes("--write")) {
+        const dir = pathmod.dirname(outFile);
+        if (!fsmod.existsSync(dir)) fsmod.mkdirSync(dir, { recursive: true });
+        const tmp = outFile + ".tmp-" + process.pid + "-" + Date.now();
+        fsmod.writeFileSync(tmp, markdown, "utf8");
+        fsmod.renameSync(tmp, outFile);
+        result = { ok: true, written: outFile, rounds: rows.length, bytes: Buffer.byteLength(markdown) };
+      } else if (rawArgs.includes("--text")) textOut = markdown;
+      else result = { ok: true, path: outFile, rounds: rows.length, markdown };
     } else {
-      throw Error("用法：purge-community evolve [status|next|seed|done <id> [round]|scan [--dry-run]]");
+      throw Error("用法：purge-community evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]]");
     }
   } else if (op === "compat-followup") {
     // 2.7.1 版本自动跟进手动入口：无 --run 只看现状；--run 对当前宿主重跑逐条回归并写 compat-report.json。
@@ -481,7 +502,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));

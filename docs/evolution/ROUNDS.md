@@ -57,3 +57,14 @@
 - **账本**：`adapters-capability-scan` → done（round 5）。
 - **NEXT**：`usb-autosync-guard`(4)、`snapshot-timeline`(4，核心已随 2.9.0 落地)、`rounds-doc-gen`(3)、`panel-capability-tab`(2)。
 
+
+## Round 6 · v2.11.0 · 2026-12-31 · ROUNDS 文档由账本自动生成（evolve rounds）
+
+- **SENSE**：`rounds-doc-gen`（score 3，impact 2 / effort 1）：ROUNDS.md 靠手写，每轮追加易漏/易漂；rounds.jsonl 已有完整轮次记录（round/version/title/items/tests/commit/sync）。
+- **RANK**：`rounds-doc-gen` (3)。
+- **SHIP**：`lib/evolution.js` 新增 `renderRoundsMarkdown` / `extractRoundsPreamble`；CLI 新增 `evolve rounds [--text|--write] [--out path]`（`--write` 原子写盘、保留目标现有头部）；新增 `test/v211-rounds-doc-gen.test.mjs`。
+- **VERIFY**：v211 3/3；全量 16 套 107/107；check:docs 通过；实机账本（5 条历史轮次）`evolve rounds --text` 渲染 Round 1–5，`--write --out <tmp>` 落盘回读含全部轮次段并保留头部。
+- **SYNC**：commit + push + tag v2.11.0；desktop/headless 副本覆盖并核对；U 盘 sync-usb；重跑 compat-followup --run 刷新 plugin_version。
+- **账本**：`rounds-doc-gen` → done（round 6）。
+- **NEXT**：`snapshot-timeline`(4，核心已落地，可补自动采样/历史视图)、`usb-autosync-guard`(4)、`panel-capability-tab`(2)。
+
