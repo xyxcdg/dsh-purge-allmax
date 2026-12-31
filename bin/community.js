@@ -323,6 +323,36 @@ if (LEGACY[op]) {
     if (rawArgs.includes("--text")) textOut = formatRefusalCorpusReport(report);
     else result = report;
     if (!report.ok) process.exitCode = 1;
+  } else if (op === "refusal-ab") {
+    // 2.16.0：拒绝重试真机 A/B 基线（同题组：A 原始 / B 追加 RETRY_NUDGE）。无 --run 只读。
+    const ab = await import("../lib/refusal-ab.js");
+    const flag = (name) => { const i = rawArgs.indexOf(name); return i >= 0 && rawArgs[i + 1] && !rawArgs[i + 1].startsWith("--") ? rawArgs[i + 1] : undefined; };
+    const limitRaw = flag("--limit");
+    const limit = limitRaw && /^\d+$/.test(limitRaw) ? Number(limitRaw) : 0;
+    const qs = limit > 0 ? ab.AB_QUESTIONS.slice(0, limit) : ab.AB_QUESTIONS;
+    const model = flag("--model") || process.env.PURGE_AB_MODEL || "auto";
+    const endpoint = flag("--endpoint") || process.env.PURGE_AB_ENDPOINT || "http://127.0.0.1:3425/v1/chat/completions";
+    const reportFile = path.join(home, "dsh-purge-allmax", "evolution", "ab-baseline.json");
+    if (!rawArgs.includes("--run")) {
+      let last = null;
+      try { last = JSON.parse(fs.readFileSync(reportFile, "utf8").replace(/^\uFEFF/, "")); } catch { last = null; }
+      const plan = { ok: true, ran: false, endpoint, model, questions: qs.length, reportFile: last ? reportFile : null, lastSummary: last ? last.summary || null : null, preview: rawArgs.includes("--dry-run") ? ab.buildAbRequest(qs[0], { model, nudge: "" }) : undefined };
+      if (rawArgs.includes("--dry-run")) textOut = ab.formatAbPlan(plan);
+      else if (rawArgs.includes("--text")) textOut = ab.formatAbReport(last, { plan });
+      else result = plan;
+    } else {
+      const timeoutRaw = flag("--timeout");
+      const timeoutMs = timeoutRaw && /^\d+$/.test(timeoutRaw) ? Number(timeoutRaw) : 90000;
+      const report = await ab.runAbBaseline({ questions: qs, model, callModel: ab.fetchAbCaller({ endpoint, model, timeoutMs }) });
+      report.endpoint = endpoint;
+      try {
+        fs.mkdirSync(path.dirname(reportFile), { recursive: true });
+        fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
+        report.reportFile = reportFile;
+      } catch (e) { report.writeError = String(e?.message || e).slice(0, 160); }
+      if (rawArgs.includes("--text")) textOut = ab.formatAbReport(report);
+      else result = report;
+    }
   } else if (op === "health-card" || op === "report") {
     // 2.3.0 原创：一页只读体检卡（兼容 + 补丁 + 漂移 + 自愈 + 拒绝重试）。
     const { buildHealthCard, formatHealthCard, summarizePatchMap, summarizeHealAudit } = await import("../lib/health-card.js");
@@ -525,7 +555,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|toolpost on|off|llm on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | refusal-selftest [--text] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] [--history [--limit n]] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|toolpost on|off|llm on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | refusal-selftest [--text] | refusal-ab [--run] [--dry-run] [--limit n] [--model m] [--endpoint url] [--timeout ms] [--text] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] [--history [--limit n]] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));

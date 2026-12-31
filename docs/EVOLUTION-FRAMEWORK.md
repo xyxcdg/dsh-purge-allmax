@@ -1,6 +1,6 @@
 # dsh-purge-allmax 进化框架（v3 架构纲要）
 
-> 生效版本：2.15.0 · 状态：已落地第一块地基（能力晶格 + 进化账本 + 轮次记录 + 同步轨道）；2.8.0 selfcheck 附晶格摘要；2.9.0 体检卡附晶格计数/趋势 + 能力快照时间序列（snapshots.jsonl）；2.10.0 证据驱动待办适配器（evolve scan）；2.11.0 ROUNDS 文档由账本自动生成（evolve rounds）；2.12.0 能力快照时间线（capabilities --history + evolve scan 自动采样）；2.13.0 U 盘自动续传守护（scripts/usb-autosync.ps1）；2.14.0 拒绝检测器扩样 + refusal-selftest 语料；2.15.0 运行时护栏扩到 9 事件（tools/post-execute · tools/result · llm/stream）
+> 生效版本：2.16.0 · 状态：已落地第一块地基（能力晶格 + 进化账本 + 轮次记录 + 同步轨道）；2.8.0 selfcheck 附晶格摘要；2.9.0 体检卡附晶格计数/趋势 + 能力快照时间序列（snapshots.jsonl）；2.10.0 证据驱动待办适配器（evolve scan）；2.11.0 ROUNDS 文档由账本自动生成（evolve rounds）；2.12.0 能力快照时间线（capabilities --history + evolve scan 自动采样）；2.13.0 U 盘自动续传守护（scripts/usb-autosync.ps1）；2.14.0 拒绝检测器扩样 + refusal-selftest 语料；2.15.0 运行时护栏扩到 9 事件（tools/post-execute · tools/result · llm/stream）；2.16.0 拒绝重试 A/B 基线（refusal-ab）
 > 适用者：后续每一轮改造这个插件的 agent / 维护者。
 
 ## 0. 一句话

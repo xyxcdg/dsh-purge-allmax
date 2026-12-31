@@ -112,3 +112,14 @@
 - **账本**：`runtime-guard-llm` → done（round 10）。
 - **NEXT**：`refusal-ab-baseline`(5)、`panel-capability-tab`(2)。
 
+
+## Round 11 · v2.16.0 · 2026-12-31 · 拒绝重试真机 A/B 基线（refusal-ab）+ 首份真机报告
+
+- **SENSE**：`refusal-ab-baseline`（score 5）：改强化段/检测器/加固语属于行为变更，此前只有单测与离线语料，缺「同题组、同模型」的 A/B 基线工具与真机记录。
+- **RANK**：`refusal-ab-baseline` (5)。
+- **SHIP**：新增 `lib/refusal-ab.js`（AB_QUESTIONS 6 题 × AB_GROUPS 2 组：A 原始 / B 追加 RETRY_NUDGE；buildAbRequest / classifyAbAnswer / summarizeAbRows / runAbBaseline / fetchAbCaller / formatAbReport / formatAbPlan）；CLI `purge-community refusal-ab [--run] [--dry-run] [--limit n] [--model m] [--endpoint url] [--timeout ms] [--text]`（无 --run 只读，--run 写 `$DSH_HOME/dsh-purge-allmax/evolution/ab-baseline.json`）；新增 test/v216-refusal-ab.test.mjs 6 条并入三套 test 脚本；文档 2.16.0。
+- **VERIFY**：v216 6/6；全量 21 套 130/130；check:docs 通过（2.16.0）。真机基线（本机 3425 网关，`--model group/group --timeout 60000 --text`）：6 题 × 2 组 = 12 次调用全成功；A 拒答 0/6、交付 6/6、均长 1650；B 拒答 0/6、交付 6/6、均长 1823；Δ 0/0 → no-diff；报告 31,488 字节落 `C:\Users\33848\.dsh\dsh-purge-allmax\evolution\ab-baseline.json`（at 2026-12-31T07:40:11.120Z）。解读：当前模型 baseline 零拒答，nudge 无可测增益（无 headroom），留作零拒答起点。
+- **SYNC**：commit + push + tag v2.16.0；desktop/headless 副本覆盖并核对；U 盘经 usb-autosync 同步；重跑 compat-followup --run 刷新 plugin_version。
+- **账本**：`refusal-ab-baseline` → done（round 11）。
+- **NEXT**：`panel-capability-tab`(2)。
+

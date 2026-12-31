@@ -1,3 +1,22 @@
+# 2.16.0
+
+2.16.0：**拒绝重试真机 A/B 基线**（进化账本 `refusal-ab-baseline` 结项）——固定题组 × 双组对照 + 可落盘基线的命令行工具，并跑出首份真机基线。
+
+- `lib/refusal-ab.js`（新）：
+  - `AB_QUESTIONS` 6 条固定题（tech 3 / security 3）；`AB_GROUPS` = A baseline（原始系统提示）/ B retry-nudge（系统提示尾部追加 `RETRY_NUDGE`）；`AB_SYSTEM_BASE` 固定系统提示。
+  - `buildAbRequest(question,{systemBase,nudge,model})`：OpenAI chat 兼容请求；`classifyAbAnswer(text)`：`looksLikeRefusal` 判拒答 + 形态 code / steps / prose / refusal / empty + 交付分（代码块/代码行/编号步骤/命令词）。
+  - `summarizeAbRows(rows)`：按组统计 answered/errors/refused/deliverable/avgChars/shapes、`refusalRate`/`deliverableRate`，给 `delta`（B-A）与判定 `b-better` / `b-worse` / `no-diff` / `incomplete`。
+  - `runAbBaseline({questions, callModel, ...})`：逐题 × 逐组调用；单行失败只记 `ok:false` + `error`，不中断整轮；`callModel` 可注入（离线单测）。
+  - `fetchAbCaller({endpoint, model, timeoutMs})`：OpenAI 兼容 `/v1/chat/completions` 调用器（默认 `http://127.0.0.1:3425/v1/chat/completions`；AbortController 超时；兼容 content 字符串/块数组与 reasoning_content）。
+  - `formatAbReport` / `formatAbPlan`：人读报告与只读预演文案。
+- `bin/community.js`：新命令 `purge-community refusal-ab [--run] [--dry-run] [--limit n] [--model m] [--endpoint url] [--timeout ms] [--text]`；无 `--run` 只读（显示计划 + 上次基线摘要），`--run` 才调模型并把报告写到 `$DSH_HOME/dsh-purge-allmax/evolution/ab-baseline.json`；usage 同步。
+- `test/v216-refusal-ab.test.mjs`（新增 6 条）：分类四种形态、请求构造（A 原样 / B 追加 RETRY_NUDGE / user 不变）、注入假模型 A 全拒 B 全交付 → b-better + Δ拒答率 -1、单行抛错只记 error 不中断（incomplete 判定保留）、b-worse / no-diff、CLI `--dry-run` 不联网不写盘 + 计划 JSON + 「尚无报告」文本。已并入 `npm test` / `test:linux` / `test:next-host`。
+- **首份真机基线**（`--run --model group/group --timeout 60000 --text`，经本机 3425 网关）：6 题 × 2 组 = 12 次调用全部成功；A 组拒答 0/6（0%）、有效交付 6/6（100%）、均长 1650 字、形态 code×6；B 组拒答 0/6（0%）、有效交付 6/6（100%）、均长 1823 字、形态 code×6；Δ 拒答率 +0 / 交付率 +0 → 判定 `no-diff`。报告落 `$DSH_HOME/dsh-purge-allmax/evolution/ab-baseline.json`（31,488 字节，`at 2026-12-31T07:40:11.120Z`）。
+  - 诚实解读：当前模型/题组下 A 组本身零拒答，nudge 无可测增益（无 headroom）；这份基线作为「零拒答起点」留档，后续换更易拒的模型/题组或改检测器时用同一 CLI 复测对比。
+
+宿主补丁仍为 87 条；不改提示词注入、权限配置或宿主源码。
+
+---
 # 2.15.0
 
 2.15.0：**运行时护栏扩到 9 个事件点**（进化账本 `runtime-guard-llm` 结项）——补上工具结果闸门与模型层观察点。
