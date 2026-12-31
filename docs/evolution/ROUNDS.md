@@ -35,3 +35,14 @@
 - **账本**：`selfcheck-capability-layer` → done（round 3）。
 - **NEXT**：`health-card-lattice`(4)、`adapters-capability-scan`(4)、`usb-autosync-guard`(4)、`snapshot-timeline`(4)。
 
+
+## Round 4 · v2.9.0 · 2026-12-31 · 体检卡纳入能力晶格计数与趋势
+
+- **SENSE**：`health-card-lattice`（score 4，impact 3 / effort 2）：health-card 已汇总兼容/补丁/自愈/拒绝重试，缺能力层的 on/off/degraded 计数；`snapshot-timeline`（score 4）同源——趋势需要时间序列。refusal/runtime-guard-llm 属行为变更仍跳过。
+- **RANK**：`health-card-lattice` (4)。
+- **SHIP**：capability-map 新增 snapshots.jsonl 快照 API（幂等追加/读取/对比/趋势）；health-card 接 capability + trend，文本插能力行、degraded 进 advisories；CLI `capabilities --snapshot`；HTTP `/dsh-purge/health-card` 同步；新增 `test/v29-health-card-lattice.test.mjs`。
+- **VERIFY**：v29 3/3；全量 14 套 101/101；check:docs 通过；实机 health-card 出现「能力晶格：17 项 · on 17 · off 0 · degraded 0 · unknown 0」，首次 --snapshot appended=true、再次 unchanged，随后显示「趋势：较 … 无变化」。
+- **SYNC**：commit + push + tag v2.9.0；desktop/headless 副本覆盖并核对；U 盘 sync-usb；重跑 compat-followup --run 刷新 plugin_version。
+- **账本**：`health-card-lattice` → done（round 4）。
+- **NEXT**：`adapters-capability-scan`(4)、`usb-autosync-guard`(4)、`snapshot-timeline`(4，部分已随本轮落地)、`rounds-doc-gen`(3)。
+

@@ -52,6 +52,10 @@ if (LEGACY[op]) {
       const st = evo.evolutionStatus(home, { limit: 3 });
       map.evolution = { open: st.open, done: st.done, rounds: st.rounds, next: st.next.map((i) => ({ id: i.id, title: i.title, score: i.score })) };
     } catch { /* 账本读不到不影响晶格 */ }
+    if (rawArgs.includes("--snapshot")) {
+      const { appendCapabilitySnapshot } = await import("../lib/capability-map.js");
+      map.snapshot = appendCapabilitySnapshot(home, map);
+    }
     if (rawArgs.includes("--text")) textOut = formatCapabilityMap(map);
     else result = map;
   } else if (op === "evolve") {
@@ -276,6 +280,13 @@ if (LEGACY[op]) {
     const heal = summarizeHealAudit(readAuditAll({ home }), { days });
     const { readLockState } = await import("../lib/health-card.js");
     const { publicRuntimeState } = await import("../lib/runtime-guard.js");
+    // 2.9.0 体检卡纳入能力晶格摘要 + 与上一份快照的趋势（只读；写快照走 capabilities --snapshot）。
+    let capMap = null; let capTrend = null;
+    try {
+      const capMod = await import("../lib/capability-map.js");
+      capMap = capMod.buildCapabilityMap(capMod.collectCapabilityEvidence({ home, patches: summarizePatchMap(statuses), platform: process.platform, hostVersion: compat.host_version }));
+      capTrend = capMod.capabilityTrendFromHistory(home, capMap);
+    } catch { capMap = null; capTrend = null; }
     const card = buildHealthCard({
       version: pluginVersion,
       generatedAt: new Date().toISOString(),
@@ -287,6 +298,8 @@ if (LEGACY[op]) {
       heal,
       lock: readLockState(home),
       runtime: publicRuntimeState(home),
+      capability: capMap,
+      capabilityTrend: capTrend,
     });
     if (!target) card.advisories.push("未定位当前实例：可设置 DSH_BASE 或 PURGE_DSH_CLI 后重试（本卡不会扫描其它安装顶替）");
     if (rawArgs.includes("--text")) textOut = formatHealthCard(card);

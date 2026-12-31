@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**2.8.0** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
+> 当前版本：**2.9.0** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -54,6 +54,8 @@ selfcheck 全绿 = 可以开工
 | --- | --- | --- |
 | `purge-community status` | 宿主路径、补丁计数 | 0 |
 | `purge-community selfcheck [--json\|--text]` | 25 层逐层证据；2.8.0 起附能力晶格摘要（JSON `capability`：17 项计数 + items + attention，只读不改判定） | **broken → 1**，pending/ok → 0 |
+| `purge-community health-card [--text] [--days n]` | 2.9.0 一页体检卡：含能力晶格计数/需关注项/趋势（JSON `capability`：counts + attention + trend；degraded>0 进 advisories） | 0 |
+| `purge-community capabilities [--text] [--snapshot]` | 2.9.0：`--snapshot` 追加 `evolution/snapshots.jsonl` 快照（幂等，相同状态不重复写） | 0 |
 | `purge-community host-status` | 只读磁盘布局与当前服务入口证据，不退出/换包/重启 | 0，须检查 state |
 | `purge-community diagnose [--json]` | 锚点漂移诊断（含行号 + 片段） | 0 |
 | `purge-community reanchor list\|show\|apply <id> [--index n] [--lines a-b] [--yes]\|clear <id>` | 半自动重锚：把新锚点钉成本地覆盖 | 0 |
@@ -140,7 +142,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.8.0 |
+| 插件 | `dsh-purge-allmax` 2.9.0 |
 | 已验证宿主 | DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |

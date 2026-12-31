@@ -1,5 +1,19 @@
-# 2.8.0
+# 2.9.0
 
+2.9.0：体检卡汇总能力晶格计数与趋势，并落地能力快照时间序列（进化账本 `health-card-lattice` 结项；`snapshot-timeline` 的核心落盘/对比同步提供）。
+
+- `lib/capability-map.js`：新增能力快照时间序列 API——`CAPABILITY_SNAPSHOT_FILE`（`snapshots.jsonl`）、`capabilitySnapshotsPath`、`capabilitySnapshot(map)`、`readCapabilitySnapshots(home)`（坏行/坏文件跳过不抛）、`diffCapabilitySnapshots(prev, cur)`（changed + deltas）、`appendCapabilitySnapshot(home, map)`（幂等：状态与上一条完全一致返回 `appended:false, reason:"unchanged"`；无 home 返回 `no_home`）、`capabilityTrendFromHistory(home, map)`。快照落在 `$DSH_HOME/dsh-purge-allmax/evolution/snapshots.jsonl`。
+- `lib/health-card.js`：`buildHealthCard` 新增可选入参 `capability`（buildCapabilityMap 结果）与 `capabilityTrend`，输出 `capability: {total,on,off,degraded,unknown,attention,trend}`（缺数据为 null，不编造）；`degraded>0` 写入 `advisories`（如「能力晶格 degraded 1 项：a」）；`formatHealthCard` 在漂移行后插入能力行：`能力晶格：17 项 · on 17 · off 0 · degraded 0 · unknown 0 · 需关注 … · 趋势：较 <时间> 无变化/变化 id(a→b)`。
+- `bin/community.js`：`health-card` 采集能力证据并传 `capability`/`capabilityTrend`；`capabilities --snapshot` 幂等追加一条能力快照（结果带 `snapshot` 字段）。
+- `lib/index.js`：`GET /dsh-purge/health-card` 同样附 `capability` + 趋势（只读）。
+- `test/v29-health-card-lattice.test.mjs`（新增 3 条）：快照追加/幂等/变化对比/趋势/no_home；无能力数据时 capability=null 且文本无能力行；有数据时计数、attention、advisory、趋势文本；已加入 `npm test` / `test:linux` / `test:next-host`。
+
+实机（DSH 0.4.1-alpha.1）：`health-card --text` 出现「能力晶格：17 项 · on 17 · off 0 · degraded 0 · unknown 0」；`capabilities --snapshot` 首次 appended=true（17/17），再次 appended=false reason=unchanged；`health-card --text` 随后显示「趋势：较 <快照时间> 无变化」。
+
+宿主补丁仍为 87 条；无行为变更（只读汇总 + 显式 `--snapshot` 才写一条快照）。
+
+---
+# 2.8.0
 2.8.0：自检层纳入能力晶格摘要（进化账本 `selfcheck-capability-layer` 结项）。
 
 - `lib/selfcheck.js`：`selfCheck()` 返回对象新增 `capability` 字段——`total/on/off/degraded/unknown` 计数 + `items`（17 项 id/layer/status）+ `attention`（非 on 项含 detail）；采集异常时降级为 `{ error }` 而不抛。新增导出 `formatSelfcheckCapabilityLine(capability)` 生成文本摘要行。**只读展示，不参与 ok/state/退出码判定**（off/degraded 不把自检拉红）。
