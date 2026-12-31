@@ -1,6 +1,6 @@
-# 2.17.0
+# 3.1.2
 
-2.17.0：**面板新增「能力」页签**（进化账本 `panel-capability-tab` 结项）——只读展示能力晶格计数、逐项状态/证据与进化账本下一步。
+3.1.2（原 2.17.0 版本号重命名，代码内容同 2.17.0）：**面板新增「能力」页签**（进化账本 `panel-capability-tab` 结项）——只读展示能力晶格计数、逐项状态/证据与进化账本下一步。
 
 - `client.js`（内嵌 UI bundle，662,397 字节；`verify-client` 9/9）：
   - `TABS` 新增 `["capability", "能力", "能力晶格与下一步"]`（原有 status / prompt / rules / skills / drill / more 六个页签保留）。
