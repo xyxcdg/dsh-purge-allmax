@@ -79,3 +79,14 @@
 - **账本**：`snapshot-timeline` → done（round 7）。
 - **NEXT**：`usb-autosync-guard`(4)、`panel-capability-tab`(2)。
 
+
+## Round 8 · v2.13.0 · 2026-12-31 · U 盘自动续传守护（scripts/usb-autosync.ps1）
+
+- **SENSE**：`usb-autosync-guard`（score 4）：U 盘不在位时只写 pending，续传靠人记得手动跑 `sync-usb.ps1`；需要「盘插入即补齐」的守护入口。
+- **RANK**：`usb-autosync-guard` (4)。
+- **SHIP**：新增 `scripts/usb-autosync.ps1`（状态缺失/pending/版本/commit/源文件 mtime → 调 sync-usb；UP-TO-DATE 不碰盘；`-Watch`/`-Force`/`-Root`；追加日志；不建计划任务）；修复嵌套 PowerShell 的 PSModulePath 导致 Get-FileHash 找不到的问题；清理 sync-usb.ps1 残留 `$rel`；新增 `test/v213-usb-autosync.test.mjs`（2 条）。
+- **VERIFY**：v213 2/2；全量 18 套 112/112；check:docs 通过；实机对真实 U 盘运行 guard 检查→同步（待同步时触发）。
+- **SYNC**：commit + push + tag v2.13.0；desktop/headless 副本覆盖并核对；U 盘经 guard/sync-usb 同步；重跑 compat-followup --run。
+- **账本**：`usb-autosync-guard` → done（round 8）。
+- **NEXT**：`panel-capability-tab`(2)。
+

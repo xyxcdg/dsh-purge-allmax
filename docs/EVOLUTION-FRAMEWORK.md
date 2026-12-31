@@ -1,6 +1,6 @@
 # dsh-purge-allmax 进化框架（v3 架构纲要）
 
-> 生效版本：2.12.0 · 状态：已落地第一块地基（能力晶格 + 进化账本 + 轮次记录 + 同步轨道）；2.8.0 selfcheck 附晶格摘要；2.9.0 体检卡附晶格计数/趋势 + 能力快照时间序列（snapshots.jsonl）；2.10.0 证据驱动待办适配器（evolve scan）；2.11.0 ROUNDS 文档由账本自动生成（evolve rounds）；2.12.0 能力快照时间线（capabilities --history + evolve scan 自动采样）
+> 生效版本：2.13.0 · 状态：已落地第一块地基（能力晶格 + 进化账本 + 轮次记录 + 同步轨道）；2.8.0 selfcheck 附晶格摘要；2.9.0 体检卡附晶格计数/趋势 + 能力快照时间序列（snapshots.jsonl）；2.10.0 证据驱动待办适配器（evolve scan）；2.11.0 ROUNDS 文档由账本自动生成（evolve rounds）；2.12.0 能力快照时间线（capabilities --history + evolve scan 自动采样）；2.13.0 U 盘自动续传守护（scripts/usb-autosync.ps1）
 > 适用者：后续每一轮改造这个插件的 agent / 维护者。
 
 ## 0. 一句话
@@ -97,7 +97,7 @@ SHIP     小步改代码 + 新测试；不改变其它层行为；只碰自己�
 VERIFY   node --test 全量 → node scripts/check-docs.mjs → node --check 改动文件
          ↓  版本号 5 处同步（package.json / AGENTS.md / README*.md / release-notes.md / docs/releases/x.y.z.md）
 SYNC     git commit → push（核对 remote sha）→ 覆盖 desktop/headless 已装副本
-         → U 盘在位：scripts/sync-usb.ps1；不在位：写 pending 状态，插入后 sync-usb.ps1 续传
+         → U 盘在位：scripts/sync-usb.ps1；不在位：写 pending 状态，插入后 sync-usb.ps1 或 usb-autosync.ps1（一次性检查/自动续传）
          ↓
 RECORD   recordRound(rounds.jsonl) + evolve done <id> + docs/evolution/ROUNDS.md 追加本轮
 ```
@@ -163,3 +163,4 @@ RECORD   recordRound(rounds.jsonl) + evolve done <id> + docs/evolution/ROUNDS.md
 | `lib/index.js` | HTTP：`GET /dsh-purge/capabilities` |
 | `docs/evolution/ROUNDS.md` | 逐轮记录（人读） |
 | `scripts/sync-usb.ps1` | 同步到 U 盘（盘不在位写 pending） |
+| `scripts/usb-autosync.ps1`（2.13.0） | U 盘续传守护：比状态/版本/commit/源文件 mtime，有差异才调 sync-usb；无盘 exit 3；不建计划任务 |

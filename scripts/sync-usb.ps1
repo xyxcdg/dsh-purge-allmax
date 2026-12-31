@@ -42,10 +42,6 @@ if ($Root -ne '') {
   if (-not (Test-Path -LiteralPath $Root)) { Write-State 'failed' 'root-missing' $Root 0 0; Write-Host '[FAIL] -Root not found'; exit 2 }
   $candidates = @($Root)
 } else {
-  $rel = @(
-    'DSH\2-*\ .dsh\profiles\desktop\node_modules\dsh-purge-allmax',
-    'DSH\2-*.dsh\profiles\desktop\node_modules\dsh-purge-allmax'
-  )
   foreach ($d in [System.IO.DriveInfo]::GetDrives()) {
     try {
       if ($d.DriveType -ne 'Removable' -or -not $d.IsReady) { continue }

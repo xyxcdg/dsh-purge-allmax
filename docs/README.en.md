@@ -8,9 +8,9 @@ A self-hosted add-on for DeepSeek Harness (known in the community as a 破甲 / 
 
 [![Release](https://img.shields.io/github/v/release/xyxcdg/dsh-purge-allmax?label=release)](https://github.com/xyxcdg/dsh-purge-allmax/releases)
 
-Current version 2.12.0 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
+Current version 2.13.0 · targets **DSH Desktop 0.4.0-alpha.1** (0.3.0-rc.4 / rc.3 / rc.2 / rc.1 also pass)
 
-2.12.0 completes the **capability snapshot timeline** (snapshot-timeline): `purge-community capabilities --history [--limit n] [--text]` reads `evolution/snapshots.jsonl` and prints per-snapshot counts, Δon/Δdegraded versus the previous one and the changed domains (`capabilityTimeline` / `formatCapabilityTimeline`); `evolve scan` (non-dry-run) now auto-appends a capability snapshot (unchanged state is not written) and notes it in text output. Host patches stay at 87.
+2.13.0 adds the **USB auto-resume guard** `scripts/usb-autosync.ps1`: a single check (or `-Watch` polling) sees a missing/pending state, version/commit drift, or source files newer than the last sync and calls `scripts/sync-usb.ps1`; exits 3 and logs WAITING when no USB drive is present, prints `[UP-TO-DATE]` without touching the USB copy when already synced; `-Force` forces a sync; appends to `usb-autosync.log`. It creates no scheduled task. Host patches stay at 87.
 
 **Original project and author:** independently maintained from [dsh-purge by 小杨 / YuJunZhiXue](https://github.com/YuJunZhiXue/dsh-purge). The original repository is available again. Original attribution, copyright and the MIT license are retained; this independent distribution is not an official upstream release.
 
@@ -53,7 +53,7 @@ Local learning, personal projects, automation experiments and maintenance work. 
 - CLI/Web users who already have `dsh` on PATH and use the `web` profile can use the official command below. Desktop users should not download another npx host to install into their existing desktop profile.
 
 ```sh
-dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.12.0/dsh-purge-allmax-2.12.0.tgz"
+dsh plugin --profile web add "https://github.com/xyxcdg/dsh-purge-allmax/releases/download/v2.13.0/dsh-purge-allmax-2.13.0.tgz"
 ```
 
 Use the actual instance's profile and `DSH_HOME`. This project distributes via GitHub; do not substitute bare npm package names. The official command does not run our extra Release SHA256 check, migration snapshot or rollback wrapper.
@@ -80,7 +80,7 @@ Two separate preferences (check / install), default check-only every six hours. 
 
 ## Compatibility
 
-Plugin `dsh-purge-allmax` 2.12.0 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
+Plugin `dsh-purge-allmax` 2.13.0 · verified on DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.3 / 0.3.0-rc.2 / 0.3.0-rc.1 / 0.2.2-rc.5 / 0.2.2-rc.1 / 0.2.1-rc.1 / rc.2 / rc.3 / rc.5 · Node ≥ 18.
 
 ## Troubleshooting
 

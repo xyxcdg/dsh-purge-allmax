@@ -1,5 +1,21 @@
-# 2.12.0
+# 2.13.0
 
+2.13.0：新增 **U 盘自动续传守护** `scripts/usb-autosync.ps1`（进化账本 `usb-autosync-guard` 结项）。
+
+- `scripts/usb-autosync.ps1`：
+  - 单次（默认）或 `-Watch [-IntervalSec n] [-MaxLoops n]` 轮询；判断「需要续传」的依据：状态文件缺失 / `status != ok`（pending/failed）/ `version` 变化 / `commit` 变化 / 任一受跟踪源文件 mtime 晚于 state.at 1 秒以上；
+  - 需要时调 `scripts/sync-usb.ps1 -Source ... -StateFile ...`（`-Root` 透传）；退出码 0 → 记 OK 并退出 0；3（U 盘不在位）→ 记 WAITING；其他 → 记 FAIL；未开启 Watch 时分别直接退出 3 / 2；
+  - 不需要（`[UP-TO-DATE]`）时不调用同步脚本、不碰 U 盘；`-Force` 强制同步；
+  - 日志追加到状态文件同目录的 `usb-autosync.log`（时间戳 + 结果行）；
+  - 不创建任何计划任务 / 启动项。
+- 修复嵌套 PowerShell 坑：从 PowerShell 7 调 Windows PowerShell 5.1 时继承的 `PSModulePath` 会让 5.1 找不到 `Get-FileHash`；`Invoke-SyncOnce` 在子进程调用期间只保留 5.1 系统模块目录，调用后恢复。
+- `scripts/sync-usb.ps1`：清掉一段未使用的 `$rel` 残留（含带空格的错误路径模式）。
+- `test/v213-usb-autosync.test.mjs`（新增 2 条，Windows 专用）：状态缺失→同步、已同步→UP-TO-DATE（删掉目标目录也不碰盘）、源文件更新→source-newer 重传、版本变化→重传；fake sync 报 pending(exit 3) → WAITING/exit 3、pending 会重试、`-Force` 强制同步。已加入 `npm test` / `test:linux` / `test:next-host`。
+
+宿主补丁仍为 87 条；无行为变更（独立脚本，按用户运行方式触发）。
+
+---
+# 2.12.0
 2.12.0：补齐**能力快照时间线**（进化账本 `snapshot-timeline` 结项）——从「能存快照」到「能回答哪天开始坏的」。
 
 - `lib/capability-map.js`：新增 `capabilityTimeline(snapshots)`（每条：at/计数/相对上一条的 delta{on,off,degraded,unknown}/changed 变化域；首条 delta 全 0）与 `formatCapabilityTimeline(timeline)`（无快照提示先 `capabilities --snapshot`；有则每条一行含 Δon/Δdegraded 与 `id(from→to)`）。
