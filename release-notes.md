@@ -1,3 +1,19 @@
+# 2.7.0
+
+2.7.0 引入**自进化层（L7）**：把「持续改造」变成可观测、可排序、可验收、可回滚的流水线。
+
+- `lib/capability-map.js`（新）：17 项能力晶格，每项 `probe(evidence)` 输出 `on / off / degraded / unknown` + 证据 detail；`collectCapabilityEvidence()` 只读 home 状态文件（tuning.json 含 BOM 容错、runtime-guard.json、audit.jsonl、预设、compat-report.json）；补丁计数由调用方注入（CLI 用 patchStatus，HTTP 复用 status 缓存）。
+- `lib/evolution.js`（新）：进化账本（`$DSH_HOME/dsh-purge-allmax/evolution/backlog.json` 原子写 + `rounds.jsonl` append-only），种子路线图 12 条，`score = impact×2 − effort` 排序，首次落盘幂等，损坏账本报错不抛。
+- CLI：`purge-community capabilities [--text]`、`purge-community evolve [status|next|seed|done <id> [round]]`。
+- HTTP：`GET /dsh-purge/capabilities`（只读，返回晶格 + evolution 摘要）。
+- `docs/EVOLUTION-FRAMEWORK.md`（新）：L0–L7 分层、能力晶格契约、六步进化闭环（SENSE→RANK→SHIP→VERIFY→SYNC→RECORD）、硬验收门、路线图、不变量、回滚。
+- `docs/evolution/ROUNDS.md`（新）：逐轮记录。
+- `scripts/sync-usb.ps1`（新）：git-tracked 文件同步到 U 盘副本（逐文件 `.bak-sync-*` 备份 + SHA256 复验 + 状态 JSON；U 盘不在位写 pending 并退出 3）。
+- `test/v27-evolution.test.mjs`（新，6 条）：晶格状态机、证据采集（BOM）、账本落盘/结项、排序公式、轮次追加与坏行跳过、损坏容错；已纳入 `npm test` / `test:linux` / `test:next-host`。
+
+回归：12 套测试 + 新套件全绿；`scripts/check-docs.mjs` 通过。宿主补丁仍为 87 条；L0–L6 行为未改。
+
+---
 # 2.6.5
 
 2.6.5 修「面板常驻 1 条待应用 / 补丁 59/72」。补丁 #96（`INSPECTOR_FRAME_BUDGET_RECORD_OVERHEAD_CLIENT`）的目标 `dsh-experimental-inspector/lib/client.js` 命中 `isWatchedClientBundle`，启动 settle 的 `preserveClientBundles:true` 把整类 client.js 跳过；唯一会写这些文件的 `core.patchWatchedClientBundlesSync` 自 1.0.0 起没有任何调用点，于是该补丁每轮都显示 pending。本次：

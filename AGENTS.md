@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**2.6.5** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
+> 当前版本：**2.7.0** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -63,6 +63,8 @@ selfcheck 全绿 = 可以开工
 | `purge-community audit [--limit n]` | 最近动作记录（apply/revert/boost/probe/preset/reanchor） | 0 |
 | `purge-community boost [on\|off]` | 尾部强化段开关 | 0 |
 | `purge-community preset [status\|install [--force]]` | `unrestricted` 预设落盘 | 0 |
+| `purge-community capabilities [--text]` | 2.7.0 能力晶格：17 项能力状态 + 证据（JSON / 文本） | 0 |
+| `purge-community evolve [status\|next\|seed\|done <id> [round]]` | 2.7.0 进化账本：待办排序 / 种子 / 结项 | 0 |
 | `purge-community usage` / `prune` | 备份占用 / 清理+GC | 0 |
 | `purge-community backup` / `rollback <id>` | 快照 / 回滚插件 | 0 |
 | `purge-community apply` / `revert` / `uninstall` / `edit` | 原版能力（转发 `dsh-purge`） | 透传 |
@@ -137,7 +139,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.6.5 |
+| 插件 | `dsh-purge-allmax` 2.7.0 |
 | 已验证宿主 | DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |

@@ -33,7 +33,48 @@ if (LEGACY[op]) {
 } else try {
   let result;
   let textOut;
-  if (op === "audit") {
+  if (op === "capabilities") {
+    // v2.7.0 能力晶格：只读聚合「会什么 + 此刻开没开 + 证据」。
+    const { collectCapabilityEvidence, buildCapabilityMap, formatCapabilityMap } = await import("../lib/capability-map.js");
+    const { summarizePatchMap } = await import("../lib/health-card.js");
+    const target = diagnosticHost();
+    let patches = null;
+    try {
+      if (target) {
+        const statuses = await patchStatus(target, undefined, { surface: hostSurface(target), dshHome: home });
+        patches = summarizePatchMap(statuses);
+      }
+    } catch { patches = null; }
+    const evidence = collectCapabilityEvidence({ home, patches, platform: process.platform });
+    const map = buildCapabilityMap(evidence);
+    try {
+      const evo = await import("../lib/evolution.js");
+      const st = evo.evolutionStatus(home, { limit: 3 });
+      map.evolution = { open: st.open, done: st.done, rounds: st.rounds, next: st.next.map((i) => ({ id: i.id, title: i.title, score: i.score })) };
+    } catch { /* 账本读不到不影响晶格 */ }
+    if (rawArgs.includes("--text")) textOut = formatCapabilityMap(map);
+    else result = map;
+  } else if (op === "evolve") {
+    // v2.7.0 进化账本：status / next / seed / done。
+    const evo = await import("../lib/evolution.js");
+    const sub = argument || "status";
+    if (sub === "status" || sub === "next") {
+      const st = evo.evolutionStatus(home, { limit: sub === "next" ? 20 : 5 });
+      if (rawArgs.includes("--text")) textOut = evo.formatEvolutionStatus(st);
+      else result = st;
+    } else if (sub === "seed") {
+      const r = evo.ensureBacklog(home);
+      result = { created: r.created, path: r.path || null, total: r.doc.items.length, open: r.doc.items.filter((i) => i.status === "open").length };
+    } else if (sub === "done") {
+      if (!argument2) throw Error("用法：purge-community evolve done <id> [round]");
+      const round = rawArgs[3] && !rawArgs[3].startsWith("--") ? rawArgs[3] : null;
+      const r = evo.completeBacklogItem(home, argument2, round);
+      if (!r) throw Error("账本里没有 " + argument2);
+      result = r;
+    } else {
+      throw Error("用法：purge-community evolve [status|next|seed|done <id> [round]]");
+    }
+  } else if (op === "audit") {
     const n = rawArgs.includes("--limit") ? Number(rawArgs[rawArgs.indexOf("--limit") + 1]) : 20;
     result = { ok: true, entries: readAudit({ limit: Number.isFinite(n) ? n : 20, home }) };
   } else if (op === "reanchor") {
@@ -379,7 +420,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] | evolve [status|next|seed|done <id> [round]] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));
