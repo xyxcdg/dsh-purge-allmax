@@ -1,5 +1,18 @@
-# 2.11.0
+# 2.12.0
 
+2.12.0：补齐**能力快照时间线**（进化账本 `snapshot-timeline` 结项）——从「能存快照」到「能回答哪天开始坏的」。
+
+- `lib/capability-map.js`：新增 `capabilityTimeline(snapshots)`（每条：at/计数/相对上一条的 delta{on,off,degraded,unknown}/changed 变化域；首条 delta 全 0）与 `formatCapabilityTimeline(timeline)`（无快照提示先 `capabilities --snapshot`；有则每条一行含 Δon/Δdegraded 与 `id(from→to)`）。
+- `bin/community.js`：`capabilities --history [--limit n] [--text]`（只读 `evolution/snapshots.jsonl`；默认取最近 20 条；`--text` 打印时间线，否则 JSON）；`evolve scan` 非 `--dry-run` 时自动调用 `appendCapabilitySnapshot(home, capMap)`（幂等：无变化返回 unchanged 不写），扫描结果带 `snapshot` 字段并写进文本摘要（`能力快照：已追加（ok）/未追加（unchanged）`）。
+- `lib/evidence-adapter.js`：`formatScanResult` 若带 `snapshot` 输出一行说明。
+- `test/v212-capability-timeline.test.mjs`（新增 3 条）：`capabilityTimeline` delta/changed/空输入；`formatCapabilityTimeline` 空/非空文本；落盘→读回→时间线→CLI `capabilities --history --text` 与 `formatScanResult` 快照行。已加入 `npm test` / `test:linux` / `test:next-host`。
+
+实机（DSH 0.4.1-alpha.1）：账本已有 1 条 17/17 on 快照，`capabilities --history --text` 输出时间线；`evolve scan --dry-run` 建议 0 条（当前健康）。
+
+宿主补丁仍为 87 条；无行为变更（时间线只读；自动采样只在显式 `evolve scan` 写账本时顺带幂等追加）。
+
+---
+# 2.11.0
 2.11.0：ROUNDS 文档由进化账本自动生成（进化账本 `rounds-doc-gen` 结项）。
 
 - `lib/evolution.js`：新增 `extractRoundsPreamble(markdown)`（取第一段 `## Round` 之前的头部；无 Round 标记则整份返回）与 `renderRoundsMarkdown(rounds, { preamble })`（每条 rounds 记录 → `## Round N · vX · 日期 · 标题` + 结项/测试/提交/同步/备注 列表；空账本只出头部）。

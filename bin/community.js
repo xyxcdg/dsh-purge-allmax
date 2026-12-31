@@ -34,6 +34,16 @@ if (LEGACY[op]) {
   let result;
   let textOut;
   if (op === "capabilities") {
+    if (rawArgs.includes("--history")) {
+      // 2.12.0 能力快照时间线：从 evolution/snapshots.jsonl 读变化史（只读）。
+      const cm = await import("../lib/capability-map.js");
+      const li = rawArgs.indexOf("--limit");
+      const limit = li >= 0 && rawArgs[li + 1] && /^\d+$/.test(rawArgs[li + 1]) ? Number(rawArgs[li + 1]) : 20;
+      const full = cm.capabilityTimeline(cm.readCapabilitySnapshots(home));
+      const timeline = limit > 0 && full.entries.length > limit ? { ...full, entries: full.entries.slice(-limit) } : full;
+      if (rawArgs.includes("--text")) textOut = cm.formatCapabilityTimeline(timeline);
+      else result = timeline;
+    } else {
     // v2.7.0 能力晶格：只读聚合「会什么 + 此刻开没开 + 证据」。
     const { collectCapabilityEvidence, buildCapabilityMap, formatCapabilityMap } = await import("../lib/capability-map.js");
     const { summarizePatchMap } = await import("../lib/health-card.js");
@@ -58,6 +68,7 @@ if (LEGACY[op]) {
     }
     if (rawArgs.includes("--text")) textOut = formatCapabilityMap(map);
     else result = map;
+    }
   } else if (op === "evolve") {
     // v2.7.0 进化账本：status / next / seed / done。
     const evo = await import("../lib/evolution.js");
@@ -94,6 +105,9 @@ if (LEGACY[op]) {
         capMap = capMod.buildCapabilityMap(capMod.collectCapabilityEvidence({ home, patches: summarizePatchMap(statuses), platform: process.platform, hostVersion: compat.host_version }));
       } catch { capMap = null; }
       const scan = ad.scanEvidenceToBacklog(home, { hostVersion: compat.host_version, compat, drift, selfcheck: check, capabilityMap: capMap }, { dryRun: rawArgs.includes("--dry-run") });
+      if (!rawArgs.includes("--dry-run")) {
+        try { const capMod = await import("../lib/capability-map.js"); scan.snapshot = capMod.appendCapabilitySnapshot(home, capMap); } catch (e) { scan.snapshot = { appended: false, reason: String((e && e.message) || e) }; }
+      }
       if (rawArgs.includes("--text")) textOut = ad.formatScanResult(scan);
       else result = scan;
     } else if (sub === "rounds") {
@@ -502,7 +516,7 @@ if (LEGACY[op]) {
     });
   } else
     throw Error(
-      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
+      "用法：purge-community status | host-status | diagnose | selfcheck [--json] | verify [--text] | runtime-guard [status|on|off|fs on|off|tools on|off|ask on|off|approval on|off] | health-card [--text] [--days n] | refusal-report [--text] [--days n] | boost on|off | rewind on|off | patches [list|enable ids|disable ids] | probe [new] | audit [--limit n] | preset [status|install] | capabilities [--text] [--snapshot] [--history [--limit n]] | evolve [status|next|seed|done <id> [round]|scan [--dry-run]|rounds [--text|--write] [--out path]] | compat-followup [--run] | backup [prune|usage] | rollback <备份ID> | migrate <tgz> | apply | revert | uninstall | edit",
     );
   if (textOut !== undefined) console.log(textOut);
   else console.log(JSON.stringify(result, null, 2));

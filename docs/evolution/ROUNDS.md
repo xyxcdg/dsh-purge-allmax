@@ -68,3 +68,14 @@
 - **账本**：`rounds-doc-gen` → done（round 6）。
 - **NEXT**：`snapshot-timeline`(4，核心已落地，可补自动采样/历史视图)、`usb-autosync-guard`(4)、`panel-capability-tab`(2)。
 
+
+## Round 7 · v2.12.0 · 2026-12-31 · 能力快照时间线（capabilities --history + 自动采样）
+
+- **SENSE**：`snapshot-timeline`（score 4）：2.9.0 已落 `evolution/snapshots.jsonl` 与对比函数，但只能看「最后一条 vs 当前」，没有时间线视图；`evolve scan` 也不自动采样。
+- **RANK**：`snapshot-timeline` (4)。
+- **SHIP**：`lib/capability-map.js` 新增 `capabilityTimeline`/`formatCapabilityTimeline`；CLI 新增 `capabilities --history [--limit n] [--text]`；`evolve scan` 非 dry-run 自动幂等追加能力快照并回传 `snapshot`；`formatScanResult` 输出快照行；新增 `test/v212-capability-timeline.test.mjs`。
+- **VERIFY**：v212 3/3；全量 17 套 110/110；check:docs 通过；实机 `capabilities --history --text` 可读账本已有快照；`evolve scan --dry-run` 建议 0 条。
+- **SYNC**：commit + push + tag v2.12.0；desktop/headless 副本覆盖并核对；U 盘 sync-usb；重跑 compat-followup --run。
+- **账本**：`snapshot-timeline` → done（round 7）。
+- **NEXT**：`usb-autosync-guard`(4)、`panel-capability-tab`(2)。
+

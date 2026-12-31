@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**2.11.0** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
+> 当前版本：**2.12.0** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -55,7 +55,7 @@ selfcheck 全绿 = 可以开工
 | `purge-community status` | 宿主路径、补丁计数 | 0 |
 | `purge-community selfcheck [--json\|--text]` | 25 层逐层证据；2.8.0 起附能力晶格摘要（JSON `capability`：17 项计数 + items + attention，只读不改判定） | **broken → 1**，pending/ok → 0 |
 | `purge-community health-card [--text] [--days n]` | 2.9.0 一页体检卡：含能力晶格计数/需关注项/趋势（JSON `capability`：counts + attention + trend；degraded>0 进 advisories） | 0 |
-| `purge-community capabilities [--text] [--snapshot]` | 2.9.0：`--snapshot` 追加 `evolution/snapshots.jsonl` 快照（幂等，相同状态不重复写） | 0 |
+| `purge-community capabilities [--text] [--snapshot] [--history [--limit n]]` | 2.9.0 `--snapshot` 幂等追加快照；2.12.0 `--history` 读 `evolution/snapshots.jsonl` 输出时间线（每条计数、Δon/Δdegraded、变化域） | 0 |
 | `purge-community host-status` | 只读磁盘布局与当前服务入口证据，不退出/换包/重启 | 0，须检查 state |
 | `purge-community diagnose [--json]` | 锚点漂移诊断（含行号 + 片段） | 0 |
 | `purge-community reanchor list\|show\|apply <id> [--index n] [--lines a-b] [--yes]\|clear <id>` | 半自动重锚：把新锚点钉成本地覆盖 | 0 |
@@ -67,7 +67,7 @@ selfcheck 全绿 = 可以开工
 | `purge-community preset [status\|install [--force]]` | `unrestricted` 预设落盘 | 0 |
 | `purge-community capabilities [--text]` | 2.7.0 能力晶格：17 项能力状态 + 证据（JSON / 文本） | 0 |
 | `purge-community evolve [status\|next\|seed\|done <id> [round]]` | 2.7.0 进化账本：待办排序 / 种子 / 结项 | 0 |
-| `purge-community evolve scan [--dry-run] [--text]` | 2.10.0 证据驱动待办：降级/漂移/broken/未 qualified → 自动排队（source=evidence-scan）；幂等、done 重现重开、异常消失 auto resolved；`--dry-run` 不写盘 | 0 |
+| `purge-community evolve scan [--dry-run] [--text]` | 2.10.0 证据驱动待办：降级/漂移/broken/未 qualified → 自动排队（source=evidence-scan）；幂等、done 重现重开、异常消失 auto resolved；`--dry-run` 不写盘；2.12.0 非 dry-run 自动追加快照到 snapshots.jsonl（无变化不写） | 0 |
 | `purge-community evolve rounds [--text\|--write] [--out path]` | 2.11.0 从 `rounds.jsonl` 渲染 ROUNDS Markdown；`--write` 原子落盘（保留第一段 `## Round` 之前的头部）；默认目标 docs/evolution/ROUNDS.md | 0 |
 | `purge-community compat-followup [--run]` | 2.7.1 版本自动跟进：报告摘要 / `--run` 重跑逐条回归 | 0 |
 | `purge-community usage` / `prune` | 备份占用 / 清理+GC | 0 |
@@ -144,7 +144,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 2.11.0 |
+| 插件 | `dsh-purge-allmax` 2.12.0 |
 | 已验证宿主 | DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |
