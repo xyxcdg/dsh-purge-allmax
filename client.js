@@ -13468,6 +13468,7 @@ function SettingsRoot(props = {}) {
 
 // src/components/page.js
 var TABS = [
+  ["capability", "能力", "能力晶格与下一步"],
   ["status", "\u72B6\u6001", "\u5BBF\u4E3B\u517C\u5BB9\u3001\u8865\u4E01\u3001\u7834\u7532\u81EA\u68C0"],
   ["prompt", "\u63D0\u793A\u8BCD", "\u6CE8\u5165\u6B63\u6587\u4E0E\u7834\u7532\u5F3A\u5316\u6BB5"],
   ["rules", "\u89C4\u5219", "\u89C4\u5219\u96C6\u4E0E\u5DE5\u4F5C\u533A\u7B56\u7565"],
@@ -13584,6 +13585,63 @@ function VersionNotice({ info }) {
     `\u5B98\u65B9\u7248\u672C ${backend}\uFF1B\u754C\u9762 ${"2.6.5"}\u3002\u4E24\u8005\u4E0D\u4E00\u81F4\u65F6\u8BBE\u7F6E\u53EF\u80FD\u4E0D\u751F\u6548\uFF0C\u8BF7\u66F4\u65B0\u5230\u540C\u4E00\u7248\u672C\u540E\u91CD\u542F DSH\u3002`
   );
 }
+function CapabilityPanel() {
+  const [map, setMap] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = () => {
+    setBusy(true);
+    apiJson("/dsh-purge/capabilities").then((d) => {
+      if (d && d.ok !== false && Array.isArray(d.capabilities)) { setMap(d); setError(""); }
+      else setError(d && d.error || "bad response");
+    }).catch((e) => setError(e && e.message || String(e))).finally(() => setBusy(false));
+  };
+  useEffect(() => { load(); }, []);
+  const cls = (s) => s === "on" ? "is-ok" : s === "degraded" ? "is-warn" : s === "off" ? "is-bad" : "";
+  const mark = (s) => s === "on" ? "✓" : s === "degraded" ? "!" : s === "off" ? "✗" : "?";
+  const counts = map && map.counts || null;
+  const caps = map && Array.isArray(map.capabilities) ? map.capabilities : [];
+  const evo = map && map.evolution || null;
+  const head = counts
+    ? counts.total + " 项 · on " + counts.on + " · off " + counts.off + " · degraded " + counts.degraded + " · unknown " + counts.unknown
+    : (error ? error : "加载中…");
+  const evoText = evo
+    ? "进化账本：rounds " + (evo.rounds ?? 0) + " · open " + (evo.open ?? 0) + " · done " + (evo.done ?? 0) + " · 下一步：" + (Array.isArray(evo.next) && evo.next.length ? evo.next.map((n) => n.id + "(" + n.score + ")").join("、") : "无")
+    : "";
+  return h(
+    "section",
+    { className: "dshpp-card", "aria-label": "能力晶格" },
+    h(
+      "div",
+      { className: "dshpp-line" },
+      h(
+        "span",
+        { className: "dshpp-line-main" },
+        h("i", { className: "dshpp-dot " + (error ? "is-bad" : counts && counts.degraded ? "is-warn" : "is-ok") }),
+        "能力晶格",
+        h("b", null, head)
+      ),
+      h(Btn, { tiny: true, disabled: busy, onClick: load }, busy ? "…" : "刷新")
+    ),
+    evoText ? h("p", { className: "dshpp-hint" }, evoText) : null,
+    caps.length ? h(
+      "details",
+      { className: "dshpp-fold-inline" },
+      h("summary", null, "逐项（只读）"),
+      h(
+        "div",
+        { className: "dshpp-checks" },
+        caps.map((c) => h(
+          "div",
+          { key: c.id, className: "dshpp-check" + (c.status === "on" ? "" : " " + cls(c.status)) },
+          h("i", { className: "dshpp-dot " + cls(c.status) }),
+          h("span", { className: "dshpp-check-name" }, (mark(c.status)) + " " + (c.title || c.id)),
+          h("span", { className: "dshpp-check-val" }, (c.status || "") + " · " + (c.detail || ""))
+        ))
+      )
+    ) : null
+  );
+}
 function PurgePage() {
   const t = useT();
   const [tab, setTab] = useState("status");
@@ -13674,6 +13732,11 @@ function PurgePage() {
         h(HealthCardPanel),
         h(VerifyPanel),
         h(CommunityMaintenance)
+      ),
+      h(
+        "div",
+        { hidden: tab !== "capability", className: "dshpp-sec" },
+        visited.capability ? h(CapabilityPanel) : null
       ),
       h(
         "div",

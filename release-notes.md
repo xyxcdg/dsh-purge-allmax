@@ -1,3 +1,17 @@
+# 2.17.0
+
+2.17.0：**面板新增「能力」页签**（进化账本 `panel-capability-tab` 结项）——只读展示能力晶格计数、逐项状态/证据与进化账本下一步。
+
+- `client.js`（内嵌 UI bundle，662,397 字节；`verify-client` 9/9）：
+  - `TABS` 新增 `["capability", "能力", "能力晶格与下一步"]`（原有 status / prompt / rules / skills / drill / more 六个页签保留）。
+  - 新增 `CapabilityPanel` 组件（只读）：挂载时 `GET /dsh-purge/capabilities`；摘要行显示「能力晶格 N 项 · on · off · degraded · unknown」与状态点（degraded 时黄、错误时红）；「刷新」按钮重新拉取；读取 `map.evolution` 显示「进化账本：rounds · open · done · 下一步：id(score)…」；可折叠「逐项（只读）」列出 17 项能力的 ✓/! /✗/? 状态、标题与 detail。只发 GET，无任何写请求。
+  - `PurgePage` 增加 capability 区块（`hidden: tab !== "capability"`，`visited.capability ? h(CapabilityPanel) : null` 懒挂载）。
+- `test/v217-panel-capability-tab.test.mjs`（新增 3 条）：页签存在且原页签未丢、CapabilityPanel 只读（GET /dsh-purge/capabilities、无 POST/fetch/writeFile）、verify-client 9/9 + 品牌精确计数仍 9 次 + 后端路由 `/dsh-purge/capabilities` 仍在。已并入 `npm test` / `test:linux` / `test:next-host`。
+- 说明：`client.js` 是 vendored 构建产物（上游 src 未随仓提交）；本次直接改 bundle 并以 `node --check`、`scripts/verify-client.mjs`（9 项）、`test/client-bundle.test.mjs`、`test/boot-client-bundle.test.mjs` 回归兜底。
+
+宿主补丁仍为 87 条；不改提示词注入、权限配置或宿主源码。
+
+---
 # 2.16.0
 
 2.16.0：**拒绝重试真机 A/B 基线**（进化账本 `refusal-ab-baseline` 结项）——固定题组 × 双组对照 + 可落盘基线的命令行工具，并跑出首份真机基线。

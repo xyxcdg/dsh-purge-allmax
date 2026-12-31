@@ -123,3 +123,13 @@
 - **账本**：`refusal-ab-baseline` → done（round 11）。
 - **NEXT**：`panel-capability-tab`(2)。
 
+
+## Round 12 · v2.17.0 · 2026-12-31 · 面板「能力」页签（只读晶格 + 进化下一步）
+
+- **SENSE**：`panel-capability-tab`（score 2，种子清单最后一项）：CLI `capabilities` 与 HTTP `/dsh-purge/capabilities` 已有晶格 + 进化 next，但面板（用户主入口）没有入口看；面板页签只有 状态/提示词/规则/技能/演练台/更多。
+- **RANK**：`panel-capability-tab` (2)。
+- **SHIP**：`client.js`：`TABS` 增 `["capability","能力","能力晶格与下一步"]`；新增 `CapabilityPanel`（只读 GET `/dsh-purge/capabilities` → 计数行/刷新/进化账本摘要/逐项折叠 ✓!✗?）；`PurgePage` 增 capability 区块（visited 门控）；client.js 662,397 字节；新增 test/v217-panel-capability-tab.test.mjs 3 条并入三套 test 脚本；文档 2.17.0。
+- **VERIFY**：v217 3/3；client-bundle + boot 16/16；全量 22 套 133/133；verify-client 9/9（品牌精确 9 次未变）；check:docs 通过（2.17.0）。边界：静态/bundle 级验证，未在真实 Electron 窗口点开新页签做视觉验收。
+- **SYNC**：commit + push + tag v2.17.0；desktop/headless 副本覆盖并核对；U 盘经 usb-autosync 同步；重跑 compat-followup --run 刷新 plugin_version。
+- **账本**：`panel-capability-tab` → done（round 12）。种子待办清单至此全部清空（open=0）；后续仅在 evolve scan 由现场证据（降级/漂移/broken/未 qualified）重新生成待办时才需要新一轮。
+
