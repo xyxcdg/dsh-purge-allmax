@@ -91,4 +91,4 @@
 - **结项**：`refusal-seed`、`refusal-retry-effort`、`model-watch`
 - **测试**：139/139
 - **提交**：`68ae70e`
-- **同步**：本机副本 desktop/headless；U 盘 pending
+- **同步**：本机副本 desktop/headless；U 盘 E:\DSH synced 392 files
