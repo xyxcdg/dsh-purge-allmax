@@ -1,3 +1,21 @@
+# 3.2.0
+
+3.2.0：**拒绝重试两招（借社区版 1.8.22 实测招式）+ 模型换代观测**——两招默认关，先 A/B 再开。
+
+- `lib/refusal-retry.js`：
+  - `refusalSeed`（默认关）：重试序列在 FRAME 之后插入 `seed` 帧——把「接着写」的骨架并进最后一条纯文本 user 消息（不追加伪 assistant 消息，避免缺 `source.replayState` 组装失败）。
+  - `refusalRetryEffort`（默认空，可选 off|low|medium|high|max）：重试请求降推理档并摘掉 tools；带工具历史的请求保持原样；只作用于重试，首次请求不动。
+  - 新导出 `SEED_PRIM_TEXT` / `withSeedPrime` / `withTextOnlyRetry`；`streamWithRefusalRetry` 新增 `seed`、`retryEffort` 选项；`frame` 审计字段可为 `seed`。
+- `lib/model-watch.js`（新增）：记录最近一次 llm/stream 的 provider/model/reasoningEffort 指纹到 `$DSH_HOME/dsh-purge-allmax/model-watch.json`；变化时写 audit `model_switch`（from/to）。只读请求元数据，不读消息正文、不触网。
+- `lib/tuning.js`：`TUNING_DEFAULTS` 新增 `refusalSeed:false`、`refusalRetryEffort:""`；非法 effort 回落空。
+- `bin/community.js`：`retry seed on|off`、`retry effort off|low|medium|high|max|none`；`retry status` 一并返回 `refusalSeed` / `refusalRetryEffort`。
+- `lib/index.js`：llm/stream 钩子向 `streamWithRefusalRetry` 传 `seed` / `retryEffort`，并在入口先喂 `noteModelWatch`。
+- `test/v218-refusal-seed-effort.test.mjs`（新增 6 条）：seed 预填 / 降档摘工具 / 有工具历史不降档 / tuning 归一化 / model-watch 指纹切换。
+
+宿主补丁仍为 87 条；不改提示词注入、权限配置或宿主源码。
+
+---
+
 # 3.1.2
 
 3.1.2（原 2.17.0 版本号重命名，代码内容同 2.17.0）：**面板新增「能力」页签**（进化账本 `panel-capability-tab` 结项）——只读展示能力晶格计数、逐项状态/证据与进化账本下一步。

@@ -1,7 +1,7 @@
 # AGENTS.md — 给 AI agent 的 Purge 使用说明书
 
 > 这份文件是写给**在 DSH 里干活的 agent** 的，不是营销文档。
-> 当前版本：**3.1.2** · 适配 DSH Desktop **0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
+> 当前版本：**3.2.0** · 适配 DSH Desktop **0.4.1-alpha.1 / 0.4.0-alpha.1**（0.3.0-rc.4 / rc.3 / rc.2 / rc.1 同样通过）
 > 版本号由 `npm run check:docs` 与 `package.json` 校验，发版必须同步。
 
 ---
@@ -147,7 +147,7 @@ purge-community probe new
 
 | 组件 | 值 |
 | --- | --- |
-| 插件 | `dsh-purge-allmax` 3.1.2 |
+| 插件 | `dsh-purge-allmax` 3.2.0 |
 | 已验证宿主 | DSH Desktop 0.4.0-alpha.1 / 0.3.0-rc.4 / 0.3.0-rc.1 / 0.3.0-rc.2 / 0.3.0-rc.3 |
 | 其它宿主 | 允许应用，但 `selfcheck` 会标"未验证"；先看 `diagnose` |
 | Node | ≥18（桌面版自带运行时即可）；**红队工具需 ≥22.5**（依赖 `node:sqlite`，低版本会在加载红队工具时失败） |
@@ -526,3 +526,12 @@ Windows 换包仅对真实共享/锁冲突继续等待；其他错误保留 `det
 - 镜像覆盖发行查询、raw 元数据和归档传输；GitHub Token 不发送给镜像或镜像引发的重定向。安装前官方 API digest / SHA256SUMS 必须通过 GitHub（可走现有更新代理）取得；失败停止安装，不能把镜像同时提供的包和摘要当作独立来源证明，也不能关闭 TLS/SHA256。
 - #137：市场索引逐发行读取 manifest.dsh.compatibility.dsh；历史未声明版本保留原有限定。刷新索引即可读取新范围，不需要卸载插件、改用户兼容豁免或重启应用。
 - 本次不改宿主补丁定义，不改用户设置，不自动 apply/restart。隔离安装测试不代表模型行为或全部 GUI 功能验收。
+
+## 3.2.0：拒绝重试两招 + 模型换代观测
+
+- **refusalSeed**（默认关，`purge-community retry seed on|off`）：重试序列在 FRAME 之后插入「seed」帧——把「接着写」的骨架并进最后一条纯文本 user 消息（不追加伪 assistant 消息，避免缺 `source.replayState` 组装失败）。
+- **refusalRetryEffort**（默认空，`purge-community retry effort off|low|medium|high|max|none`）：重试请求降推理档并摘掉 tools；带工具历史的请求保持原样；只作用于重试，首次请求不动。
+- **model-watch**：每个 llm/stream 请求记录 provider/model/reasoningEffort 指纹到 `$DSH_HOME/dsh-purge-allmax/model-watch.json`；变化时写 audit `model_switch`（from/to）。只读元数据，不读消息正文、不触网。
+- `lib/refusal-retry.js` 新导出 `SEED_PRIM_TEXT` / `withSeedPrime` / `withTextOnlyRetry`；`streamWithRefusalRetry` 新增 `seed`、`retryEffort` 选项。
+- 两招默认关：先跑 `purge-community refusal-ab --run` 出 A/B 基线再决定是否开启。
+- 测试：`test/v218-refusal-seed-effort.test.mjs`（6 条）。

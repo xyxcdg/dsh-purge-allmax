@@ -272,8 +272,32 @@ if (LEGACY[op]) {
     if (sub === "on" || sub === "off") {
       const next = writeTuning({ refusalRetry: sub === "on" });
       result = { ok: true, refusalRetry: next.refusalRetry, restart_required: false, effective: "next-turn" };
+    } else if (sub === "seed") {
+      const mode = (argument2 || "status").toLowerCase();
+      if (mode === "on" || mode === "off") {
+        const next = writeTuning({ refusalSeed: mode === "on" });
+        result = { ok: true, refusalSeed: next.refusalSeed, restart_required: false, effective: "next-turn" };
+      } else {
+        result = { ok: true, refusalSeed: readTuning(home).refusalSeed === true, hint: "purge-community retry seed on|off" };
+      }
+    } else if (sub === "effort") {
+      const cur = readTuning(home);
+      if (argument2 === undefined || argument2 === "status") {
+        result = { ok: true, refusalRetryEffort: cur.refusalRetryEffort || "", hint: "purge-community retry effort off|low|medium|high|max|none（none=不启用）" };
+      } else {
+        const raw = String(argument2).toLowerCase();
+        const v = raw === "none" ? "" : raw;
+        if (!["", "off", "low", "medium", "high", "max"].includes(v)) {
+          result = { ok: false, error: "refusalRetryEffort 只接受 off|low|medium|high|max|none" };
+          process.exitCode = 2;
+        } else {
+          const next = writeTuning({ refusalRetryEffort: v });
+          result = { ok: true, refusalRetryEffort: next.refusalRetryEffort || "", restart_required: false, effective: "next-turn" };
+        }
+      }
     } else {
-      result = { ok: true, refusalRetry: readTuning(home).refusalRetry === true, hint: "purge-community retry on|off" };
+      const t = readTuning(home);
+      result = { ok: true, refusalRetry: t.refusalRetry === true, refusalSeed: t.refusalSeed === true, refusalRetryEffort: t.refusalRetryEffort || "", hint: "purge-community retry on|off | retry seed on|off | retry effort off|low|medium|high|max|none" };
     }
   } else if (op === "rewind") {
     const sub = (argument || "status").toLowerCase();
